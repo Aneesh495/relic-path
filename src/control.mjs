@@ -2,7 +2,7 @@ import {encode} from './engine.mjs';
 import {readFrame} from './instrument.mjs';
 import {LANE} from './profiles.mjs';
 
-export const Tuning = Object.freeze({look:124, lead:6, brake:1.6, deadband:10});
+export const Tuning = Object.freeze({look:124, gate:218, sweep:162, lead:6, brake:1.6, deadband:10});
 
 export function choose(reading, policy, tuning = Tuning) {
   if (!reading) return 0;
@@ -12,10 +12,10 @@ export function choose(reading, policy, tuning = Tuning) {
   if (policy === 'collect' && coinDistance > 0 && coinDistance <= tuning.look && Math.abs(coinLane) === 1) {
     target = LANE * coinLane;
   }
-  if (hazardDistance > 0 && hazardDistance <= tuning.look && hazard === 'gate') {
+  if (hazardDistance > 0 && hazardDistance <= (policy === 'avoid' ? 113 : tuning.gate) && hazard === 'gate') {
     target = LANE * hazardLane;
   }
-  if (hazardDistance > 0 && hazardDistance <= Math.min(tuning.look, 107) && hazard === 'sweep') {
+  if (hazardDistance > 0 && hazardDistance <= tuning.sweep && hazard === 'sweep') {
     target = 0;
   }
   const offset = target - x - tuning.brake * vx;
