@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1214">
+  <title>Relic Path | Expedition console</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Relic Path home"><span class="brand-mark" aria-hidden="true">◇</span><span>RELIC <em>PATH</em></span></a>
+    <nav aria-label="Primary">
+      <button class="nav-button current" data-panel="expedition" aria-current="page">Expedition</button>
+      <button class="nav-button" data-panel="replay">Replay</button>
+      <button class="nav-button" data-panel="catalog">Title catalog</button>
+    </nav>
+    <button id="sound" class="icon-button" title="Toggle sound" aria-pressed="false" aria-label="Sound">♪ <span>Sound off</span></button>
+  </header>
+
+  <main>
+    <section id="expedition" class="view">
+      <div class="section-head">
+        <div><p class="eyebrow">FIELD STATION / 01</p><h1>Expedition</h1></div>
+        <p class="section-aside">A branching endless runner<br>with live agent controls</p>
+      </div>
+      <div class="layout">
+        <div class="primary">
+          <section class="scene" aria-label="Playable expedition">
+            <canvas id="world" aria-label="Runner, terrain, hazards and turns"></canvas>
+            <div class="view-top"><span class="chip"><i></i><span id="view-status">READY</span></span><span id="view-profile" class="view-profile">EMBER RIDGE</span></div>
+            <div id="welcome" class="welcome">
+              <p id="welcome-kicker" class="eyebrow">FIRST TRAIL</p>
+              <h2 id="welcome-title">Ember<br>Ridge</h2>
+              <p id="welcome-detail">A scorched causeway suspended over the caldera.</p>
+              <button id="primary-action" class="gold primary-button"><span aria-hidden="true">▶</span> Begin run</button>
+            </div>
+            <div id="cue" class="cue" aria-live="off"></div>
+            <div class="view-footer"><span id="view-mode">ON FOOT</span><span id="view-tick">TICK 000000</span></div>
+          </section>
+          <dl id="metrics" class="metrics">
+            <div><dt>Distance</dt><dd><span id="distance">0</span> <small>m</small></dd></div>
+            <div><dt>Coins</dt><dd><span id="coins">0</span> <small id="opportunities">/ 0</small></dd></div>
+            <div><dt>Relics</dt><dd id="relics">0</dd></div>
+            <div><dt>Turns</dt><dd id="turns">0</dd></div>
+          </dl>
+          <div class="controls-strip" aria-label="Keyboard controls">
+            <div><kbd>A</kbd><kbd>D</kbd><span>Drift</span></div>
+            <div><kbd>↑</kbd><span>Jump</span></div>
+            <div><kbd>↓</kbd><span>Slide</span></div>
+            <div><kbd>←</kbd><kbd>→</kbd><span>Turn</span></div>
+            <div><kbd>Esc</kbd><span>Pause</span></div>
+          </div>
+          <div id="touch" class="touch" aria-label="On-screen controls">
+            <button data-control="left" aria-label="Drift left">A</button><button data-control="right" aria-label="Drift right">D</button>
+            <button data-control="jump" aria-label="Jump">↑</button><button data-control="slide" aria-label="Slide">↓</button>
+            <button data-control="turnLeft" aria-label="Turn left">←</button><button data-control="turnRight" aria-label="Turn right">→</button>
+          </div>
+        </div>
+
+        <aside class="settings" aria-label="Expedition configuration">
+          <div class="side-heading"><div><p class="eyebrow">RUN CONTROL</p><h2>Survey kit</h2></div><span class="compass" aria-hidden="true">✧</span></div>
+          <form id="settings">
+            <label for="profile">Starting trail</label>
+            <select id="profile" name="profile"></select>
+            <label for="driver">Pilot</label>
+            <select id="driver" name="driver"><option value="manual">Manual explorer</option><option value="structured">Structured agent</option><option value="frame">Frame agent</option></select>
+            <div class="field-pair">
+              <div><label for="policy">Coin policy</label><select id="policy" name="policy"><option value="collect">Collect</option><option value="avoid">Avoid</option></select></div>
+              <div><label for="speed">Pace</label><select id="speed" name="speed"><option value="standard">Standard</option><option value="high">High</option></select></div>
+            </div>
+            <div class="field-pair">
+              <div><label for="seed">Route seed</label><input id="seed" name="seed" type="number" value="42057" min="0" max="4294967295" required inputmode="numeric"></div>
+              <div><label for="itinerary">Route</label><select id="itinerary" name="itinerary"><option value="expedition">Expedition</option><option value="fixed">Single biome</option></select></div>
+            </div>
+            <p id="form-error" class="alert" role="alert" hidden></p>
+            <div class="button-row"><button id="pause" class="outline" type="button" disabled>Pause</button><button id="reset" class="outline" type="button" disabled>End run</button></div>
+            <button id="save" class="outline save" type="button" disabled>Download run trace <span aria-hidden="true">↧</span></button>
+          </form>
+          <details id="telemetry"><summary>Live instrument <span aria-hidden="true">⌄</span></summary>
+            <dl class="telemetry-values">
+              <div><dt>Pilot</dt><dd id="telemetry-pilot">Manual</dd></div>
+              <div><dt>Ground speed</dt><dd id="telemetry-speed">0 u/t</dd></div>
+              <div><dt>Frame confidence</dt><dd id="confidence">n/a</dd></div>
+              <div><dt>Mode handoffs</dt><dd id="handoffs">0</dd></div>
+            </dl>
+            <div class="instrument"><div id="gauge-labels"></div><canvas id="instrument"></canvas></div>
+            <ol id="events" class="event-log" aria-label="Recent events"></ol>
+          </details>
+          <p id="live-message" class="sr-only" role="status"></p>
+        </aside>
+      </div>
+
+      <section class="trails">
+        <div class="trail-head"><div><p class="eyebrow">TRAIL ATLAS</p><h2>Choose a starting trail</h2></div><span>10 original trails</span></div>
+        <div id="trail-grid" class="trail-grid"></div>
+      </section>
+    </section>
+
+    <section id="replay" class="view subview" hidden>
+      <div class="section-head"><div><p class="eyebrow">EXPEDITION RECORDS</p><h1>Replay</h1></div></div>
+      <div class="replay-grid">
+        <section class="scene"><canvas id="replay-world" aria-label="Verified trail replay"></canvas><div class="view-top"><span class="chip"><i></i><span id="replay-status">AWAITING TRACE</span></span></div></section>
+        <aside class="settings">
+          <div class="side-heading"><div><p class="eyebrow">VERIFICATION</p><h2>Open a trace</h2></div></div>
+          <p>Load a Relic Path trace. The independent simulator checks every control, event and final result before playback.</p>
+          <label for="trace-file">Run trace (.json)</label><input id="trace-file" type="file" accept=".json,application/json">
+          <div id="replay-message" role="status"></div>
+          <div class="button-row"><button id="replay-toggle" class="gold" disabled>Play replay</button><button id="replay-reset" class="outline" disabled>Rewind</button></div>
+          <p id="replay-position" class="mono"></p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="catalog" class="view subview" hidden>
+      <div class="section-head"><div><p class="eyebrow">PUBLISHER SOURCES</p><h1>Title catalog</h1></div></div>
+      <div class="settings catalog-panel">
+        <p>Edition and map metadata from publishers and store listings. Live third-party run evidence requires a permitted build and interface.</p>
+        <label for="catalog-filter">Filter by title, map or status</label><input id="catalog-filter" type="search" placeholder="Find an entry">
+        <p id="catalog-status" role="status"></p>
+        <div class="table-overflow"><table><thead><tr><th scope="col">Edition</th><th scope="col">Map or scope</th><th scope="col">Listing / build</th><th scope="col">Access</th><th scope="col">Source</th></tr></thead><tbody id="catalog-rows"></tbody></table></div>
+      </div>
+    </section>
+    <noscript>Relic Path requires JavaScript.</noscript>
+  </main>
+  <footer class="foot"><span>RELIC PATH</span><span>Deterministic simulation · Original trails</span></footer>
+  <script type="module" src="./src/app.mjs"></script>
+</body>
+</html>
