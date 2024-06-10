@@ -5,7 +5,8 @@ import {options} from './course.mjs';
 import {encode, Runner} from './engine.mjs';
 import {GAUGES, HEIGHT, WIDTH, rasterize} from './instrument.mjs';
 import {observe} from './observation.mjs';
-import {LIMIT_TICKS, PROFILES, PROFILE_BY_ID, TICK_HZ} from './profiles.mjs';
+import {bank, openJournal, SHELF} from './journal.mjs';
+import {LIMIT_TICKS, PROFILES, TICK_HZ} from './profiles.mjs';
 import {replay} from './replay.mjs';
 import {Recorder} from './trace.mjs';
 
@@ -23,6 +24,7 @@ get('instrument').height = HEIGHT;
 const instrument = get('instrument').getContext('2d', {willReadFrequently:true});
 const format = new Intl.NumberFormat('en-US');
 const storageKey = 'relic-path/session-v1';
+const journalKey = 'relic-path/journal-v1';
 let source = 'unbound';
 let panel = 'expedition';
 let state = 'ready';
@@ -36,6 +38,9 @@ let verificationWorker;
 let expeditionTickAt = 0;
 let replayTickAt = 0;
 let recent = [];
+let journal = openJournal(null);
+try { journal = openJournal(localStorage.getItem(journalKey)); } catch {}
+
 
 function text(id, value) { get(id).textContent = value; }
 
@@ -101,12 +106,41 @@ function metrics() {
   setOverlay(current);
 }
 
+function renderJournal() {
+  const panel = get('journal');
+  const best = journal.accounts[get('profile').value];
+  const title = document.createElement('strong');
+  title.textContent = 'Explorer journal';
+  const summary = document.createElement('span');
+  summary.textContent = best ? `Best manual run · ${Math.floor(best.distance / 10)} m · ${best.turns} turns`
+    : 'Finish a manual run to log a trail record.';
+  const relics = document.createElement('div');
+  relics.className = 'relics';
+  for (const relic of SHELF) {
+    const item = document.createElement('span');
+    const unlocked = relic.need <= journal.relics;
+    item.textContent = unlocked ? '◆ ' + relic.name : '◇ ' + relic.need + ' relics';
+    item.title = relic.name;
+    if (unlocked) item.className = 'unlocked';
+    relics.append(item);
+  }
+  panel.replaceChildren(title, summary, relics);
+}
+
+function storeJournal(trace) {
+  try { journal = openJournal(localStorage.getItem(journalKey)); } catch {}
+  journal = bank(journal,trace);
+  try { localStorage.setItem(journalKey,JSON.stringify(journal)); } catch {}
+  renderJournal();
+}
+
 function applySelection() {
   for (const card of get('trail-grid').children) {
     const active = card.dataset.profile === get('profile').value;
     card.classList.toggle('active', active);
     card.setAttribute('aria-pressed', String(active));
   }
+  renderJournal();
   if (state === 'ready') {
     try { preview = new Runner(configuration()); } catch { return; }
     driver = get('driver').value;
@@ -127,6 +161,7 @@ function begin() {
     const config = configuration();
     driver = get('driver').value;
     recorder = new Recorder(config, driver, {source});
+    recorder.trace.runId = crypto.randomUUID();
     frameController = new FrameController(config.policy);
     state = 'running';
     recent = [];
@@ -166,6 +201,7 @@ function resume() {
 function end(terminal) {
   if (!terminal) recorder.audit('restart', 'ended before death');
   last = recorder.finish();
+  storeJournal(last);
   state = 'ended';
   checkpoint();
   sets.held.clear();
@@ -180,6 +216,7 @@ function checkpoint() {
   try {
     const raw = JSON.stringify(recorder.finish());
     if (raw.length < 1_000_000) localStorage.setItem(storageKey, raw);
+    else localStorage.removeItem(storageKey);
   } catch {
     // Recovery storage is optional in a restricted or private browser.
   }
@@ -192,8 +229,9 @@ function restore() {
     const trace = JSON.parse(raw);
     replay(trace);
     last = trace;
-    if (trace.summary.terminal || trace.lifecycle.at(-1)?.type === 'restart') return;
+    if (trace.summary.terminal || trace.lifecycle.at(-1)?.type === 'restart') { storeJournal(trace); return; }
     recorder = new Recorder(trace.config, trace.driver, {source:trace.source});
+    recorder.trace.runId = trace.runId ?? crypto.randomUUID();
     for (const [input,count] of trace.actions) for (let i=0; i<count; i++) recorder.advance(input);
     recorder.trace.lifecycle.push(...trace.lifecycle);
     recorder.audit('restore');
