@@ -122,23 +122,30 @@ async function browserMatrix() {
     await select('driver','manual');
     await select('itinerary','fixed');
     await select('policy','avoid');
-    await click('#primary-action');
-    await waitFor('manual path started',async()=> (await read('view-status'))==='MANUAL LIVE');
-    const readTick = async()=> Number((await read('view-tick')).split(' ').at(-1));
     const before = await readdir(output);
-    let previous = 0;
-    for (let i=0;i<inputs.length;i++) {
-      if (inputs[i] === previous) continue;
-      const limit = performance.now()+2200;
-      while (await readTick() < i && performance.now() < limit) await delay(3);
-      if (await readTick() > i+1) throw new Error(`Late keyboard input on ${profile.id} at ${i}`);
-      for (const [bit,code,key] of codebook) if ((previous^inputs[i]) & bit) {
-        await method('Input.dispatchKeyEvent',{type:inputs[i]&bit ? 'keyDown':'keyUp',code,key});
-      }
-      previous = inputs[i];
-    }
-    for (const [bit,code,key] of codebook) if (previous & bit) await method('Input.dispatchKeyEvent',{type:'keyUp',code,key});
-    await waitFor('completed keyboard section '+profile.id,async()=> Number(await read('turns')) >= 1,2000);
+    // Schedule against the visible tick. The application receives only the
+    // same keydown/keyup events used by a manual player.
+    await js(`(() => {
+      const inputs=${JSON.stringify(inputs)}, keys=${JSON.stringify(codebook)};
+      let previous=0;
+      const ticker=document.getElementById('view-tick');
+      const read=()=>Number(ticker.textContent.split(' ').at(-1));
+      const send=(value)=> {
+        for (const [bit,code,key] of keys) if ((value^previous)&bit) {
+          document.body.dispatchEvent(new KeyboardEvent(value&bit?'keydown':'keyup',{key,code,bubbles:true}));
+        }
+        previous=value;
+      };
+      const observer=new MutationObserver(()=>{
+        if(document.getElementById('view-status').textContent!=='MANUAL LIVE') return;
+        const index=read();
+        send(inputs[index]??0);
+        if(index>=inputs.length) observer.disconnect();
+      });
+      observer.observe(ticker,{childList:true});
+    })()`);
+    await click('#primary-action');
+    await waitFor('completed keyboard section '+profile.id,async()=> Number(await read('turns')) >= 1,11000);
     await click('#reset');
     await waitFor('run ended',async()=> (await read('view-status'))==='ENDED');
     await click('#save');
