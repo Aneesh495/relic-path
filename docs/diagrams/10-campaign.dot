@@ -1,0 +1,18 @@
+digraph RelicPath {
+  graph [rankdir=TB, bgcolor="#fbfcfc", nodesep=0.42, ranksep=0.47, pad=0.3, label="Frozen route and held-out workload", labelloc=t, fontname="Helvetica", fontsize=20];
+  node [shape=box, style="rounded,filled", color="#547775", fillcolor="#e5f0ed", fontcolor="#172c2c", fontname="Helvetica", margin="0.22,0.12"];
+  edge [color="#62807b", fontname="Helvetica", fontsize=10, fontcolor="#395553"];
+  n0 [label="Committed plan with seeds"];
+  n1 [label="Run all declared cases"];
+  n2 [label="Per-run traces\nand raw outcomes"];
+  n3 [label="Hash manifest and\nprofile rollups"];
+  n4 [label="Independent replay plus\nfrozen pilot conformance"];
+  n5 [label="Mutation controls"];
+  n0 -> n1 [label=""];
+  n1 -> n2 [label=""];
+  n2 -> n3 [label=""];
+  n0 -> n4 [label="exact denominator", style=dashed];
+  n3 -> n4 [label=""];
+  n3 -> n5 [label="rehash each mutation"];
+  n5 -> n4 [label="expected rejection"];
+}

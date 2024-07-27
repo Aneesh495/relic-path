@@ -1,0 +1,19 @@
+digraph RelicPath {
+  graph [rankdir=TB, bgcolor="#fbfcfc", nodesep=0.42, ranksep=0.47, pad=0.3, label="Browser lifecycle and checkpoint recovery", labelloc=t, fontname="Helvetica", fontsize=20];
+  node [shape=box, style="rounded,filled", color="#547775", fillcolor="#e5f0ed", fontcolor="#172c2c", fontname="Helvetica", margin="0.22,0.12"];
+  edge [color="#62807b", fontname="Helvetica", fontsize=10, fontcolor="#395553"];
+  n0 [label="Ready"];
+  n1 [label="Running"];
+  n2 [label="Paused checkpoint"];
+  n3 [label="Independent verification\non reload"];
+  n4 [label="Paused restored run"];
+  n5 [label="Ended trace"];
+  n0 -> n1 [label="begin"];
+  n1 -> n2 [label="pause / disconnect"];
+  n2 -> n1 [label="resume"];
+  n2 -> n3 [label="read saved trace"];
+  n3 -> n4 [label="valid + restore audit"];
+  n4 -> n1 [label="resume"];
+  n1 -> n5 [label="death / end"];
+  n2 -> n5 [label="end"];
+}

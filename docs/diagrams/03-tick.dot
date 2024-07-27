@@ -1,0 +1,16 @@
+digraph RelicPath {
+  graph [rankdir=TB, bgcolor="#fbfcfc", nodesep=0.42, ranksep=0.47, pad=0.3, label="Fixed-tick motion pipeline", labelloc=t, fontname="Helvetica", fontsize=20];
+  node [shape=box, style="rounded,filled", color="#547775", fillcolor="#e5f0ed", fontcolor="#172c2c", fontname="Helvetica", margin="0.22,0.12"];
+  edge [color="#62807b", fontname="Helvetica", fontsize=10, fontcolor="#395553"];
+  n0 [label="Validate six-bit input"];
+  n1 [label="Advance z and mode"];
+  n2 [label="Check turn latch"];
+  n3 [label="Update lateral motion\nand timed actions"];
+  n4 [label="Resolve hazards then coins"];
+  n5 [label="Cross segment or end"];
+  n0 -> n1 [label=""];
+  n1 -> n2 [label=""];
+  n2 -> n3 [label=""];
+  n3 -> n4 [label=""];
+  n4 -> n5 [label=""];
+}
