@@ -10,7 +10,7 @@
 | Physics, regions, journal, perception and verification | `src/` and `tools/` | Original implementation and experimental evidence tooling | No proprietary game binaries or extracted assets. |
 | Ravine backdrop | [WebP](../public/art/ravine.webp) | Original environment concept for the scenic renderer | Built-in ImageGen output, locally encoded as WebP. |
 | Explorer, vehicles, track and weather | [Canvas art](../src/world.mjs) | Original runtime silhouettes and scenery | Computed from original drawing primitives. |
-| Sounds | [Sound synthesizer](../src/audio.mjs) | Original jump-route event tones generated on the device | Synthesized tones and envelopes are dedicated under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). |
+| Sounds | [Sound synthesizer](../src/audio.mjs) | Original coin, turn, handoff, relic and death tones generated on the device | Synthesized tones and envelopes are dedicated under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). |
 | Third-party title facts | [Publisher matrix](../public/catalog.json) | Traceable package and map metadata | Links identify source listings. No screenshots, binaries or audio pulled into this repository. |
 
 The backdrop was generated from a wide dark fantasy archaeology concept. It specifies a basalt gate in a foggy mountain ravine at sunset, original ruins and architecture framing the scene, open space for the live road, and an absence of UI, text or characters.
