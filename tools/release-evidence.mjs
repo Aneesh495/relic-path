@@ -15,6 +15,7 @@ const verified = Object.fromEntries(await Promise.all(Object.entries(files).map(
 assert.equal(verified.route.totals.witnessedSegments,100000);
 assert.equal(verified.route.totals.failed,0);
 assert.equal(verified.runtime.status,'passed');
+assert.equal(verified.runtime.keyboardMatrix?.length,10);
 assert.equal(verified.mutation.attempted,verified.mutation.results.length);
 assert(verified.mutation.results.every(item=>item.passed));
 const index = {

@@ -1,0 +1,55 @@
+name: Stage release
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stage:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Run the frozen preview campaign
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p .evidence/run-logs
+          make doctor build test prove demo verify-run 2>&1 | tee .evidence/run-logs/core.txt
+          make stress LEVEL=full BUNDLE=.evidence/release-full 2>&1 | tee .evidence/run-logs/full.txt
+          make stress LEVEL=quick BUNDLE=.evidence/release-quick 2>&1 | tee .evidence/run-logs/quick.txt
+          node tools/negative.mjs --input .evidence/release-quick 2>&1 | tee .evidence/run-logs/negative.txt
+          make bench 2>&1 | tee .evidence/run-logs/bench.txt
+      - name: Verify the real browser flow
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tools/server.mjs > .evidence/run-logs/loopback.txt 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --retry-connrefused --retry 4 --silent http://127.0.0.1:4173/build.json
+          make browser 2>&1 | tee .evidence/run-logs/browser.txt
+      - name: Package and verify the release assets
+        run: |
+          make release
+          cd dist
+          shasum -a 256 -c SHA256SUMS
+      - name: Attach exact-source assets to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          gh release view --repo "$GITHUB_REPOSITORY" "$RELEASE_TAG" --json isDraft,isPrerelease --jq '.isDraft and .isPrerelease' | grep -x true
+          gh release upload --repo "$GITHUB_REPOSITORY" "$RELEASE_TAG" \
+            dist/relic-path-kit.tar.gz dist/relic-path-evidence.tar.gz dist/SHA256SUMS dist/RELEASE-NOTES.md dist/SOURCE.txt
