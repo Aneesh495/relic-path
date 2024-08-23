@@ -256,16 +256,15 @@ try {
   assert((await read('replay-position')).startsWith('Tick 0'));
   report.checks.push('Invalid replay rejected; downloaded trace played to its recorded end and rewound');
 
-  if (values.matrix) {
-    await click('[data-panel=expedition]');
-    await click('#reset');
-    await browserMatrix();
-  }
+  await click('[data-panel=expedition]');
+  await click('#reset');
+  await waitFor('close the earlier expedition',async()=> (await read('view-status'))==='ENDED');
+  if (values.matrix) await browserMatrix();
   await method('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await method('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
   await method('Emulation.setPageScaleFactor',{pageScaleFactor:1});
-  await js("localStorage.removeItem('relic-path/session-v1')");
   await navigate();
+  assert.equal(await read('view-status'),'READY');
   await js('window.scrollTo(0,0)');
   const geometry = await js('({vw:innerWidth,sw:document.documentElement.scrollWidth,x:scrollX,y:scrollY,visual:visualViewport.width,scale:visualViewport.scale})');
   report.mobileViewport = geometry;
@@ -274,6 +273,7 @@ try {
   const tap = async selector => {
     const location = await point(selector);
     await method('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[location]});
+    await delay(62);
     await method('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   };
   await tap('#primary-action');
