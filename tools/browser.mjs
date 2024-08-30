@@ -21,6 +21,8 @@ assert.equal(built.source,source,'Browser server source mismatch');
 const output = resolve(values.out);
 await mkdir(output,{recursive:true});
 const temp = await mkdtemp(join(output,'browser-tmp-'));
+const downloads = join(temp,'verified-downloads');
+await mkdir(downloads);
 const browser = spawn(values.chrome, [
   '--headless','--disable-extensions','--disable-background-networking','--disable-component-update',
   '--disable-sync','--disable-breakpad','--no-first-run','--no-default-browser-check',
@@ -122,7 +124,7 @@ async function browserMatrix() {
     await select('driver','manual');
     await select('itinerary','fixed');
     await select('policy','avoid');
-    const before = await readdir(output);
+    const before = await readdir(downloads);
     // Schedule against the visible tick. The application receives only the
     // same keydown/keyup events used by a manual player.
     await js(`(() => {
@@ -151,14 +153,15 @@ async function browserMatrix() {
     await click('#save');
     let file;
     await waitFor('keyboard trace '+profile.id,async()=> {
-      file = (await readdir(output)).find(name=>!before.includes(name) && /^relic-path-.*\.json$/.test(name));
+      file = (await readdir(downloads)).find(name=>!before.includes(name) && /^relic-path-.*\.json$/.test(name));
       return Boolean(file);
     });
-    const bytes = await readFile(join(output,file));
+    const bytes = await readFile(join(downloads,file));
     const trace = JSON.parse(bytes);
     const proof = replay(trace,{source,driver:'manual',config:route.config});
     assert.equal(proof.state.terminal,null);
     assert.equal(proof.state.coins,0);
+    await atomic(join(output,file),bytes);
     report.keyboardMatrix.push({profile:profile.id,sectionCount:proof.state.turns,inputs:proof.actions,
       file,sha256:digest(bytes)});
   }
@@ -190,7 +193,7 @@ try {
   await method('Runtime.enable');
   await method('Page.enable');
   await method('Network.enable');
-  await method('Page.setDownloadBehavior',{behavior:'allow',downloadPath:output});
+  await method('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
   await method('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
   await navigate();
   await waitFor('ravine image',()=>js('document.fonts.ready.then(()=>true)'));
@@ -230,18 +233,20 @@ try {
   await click('#save');
   let download;
   await waitFor('trace download',async()=> {
-    download = (await readdir(output)).find(name => /^relic-path-.*\.json$/.test(name));
+    download = (await readdir(downloads)).find(name => /^relic-path-.*\.json$/.test(name));
     return Boolean(download);
   });
+  const bytes = await readFile(join(downloads,download));
   const downloaded = join(output,download);
-  const trace = JSON.parse(await readFile(downloaded,'utf8'));
+  const trace = JSON.parse(bytes);
   const verified = replay(trace,{source});
   assert(trace.actions.some(([action])=>action & 1));
   assert(trace.actions.some(([action])=>action & 4));
   assert(trace.actions.some(([action])=>action & 8));
   for (const type of ['pause','restore','switch','resume']) assert(trace.lifecycle.some(item=>item.type === type));
   report.checks.push('Frame pilot survives the first turn after recovery and exports verified manual and switched controls');
-  report.download = {download,actions:verified.actions,events:verified.events,hash:digest(await readFile(downloaded))};
+  await atomic(downloaded,bytes);
+  report.download = {download,actions:verified.actions,events:verified.events,hash:digest(bytes)};
 
   await click('[data-panel=replay]');
   const bad = join(temp,'bad.json');
