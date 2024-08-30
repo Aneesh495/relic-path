@@ -29,7 +29,7 @@ function disc(context, x, y, rx, ry, color) {
 function bevel(context, x, y, width, height, color, rim) {
   polygon(context, [
     {x:x-width/2,y}, {x:x-width/2+height*.2,y:y-height}, {x:x+width/2-height*.15,y:y-height},
-    {x:x+width/2,y}, 
+    {x:x+width/2,y},
   ], color);
   line(context,{x:x-width/2+height*.2,y:y-height},{x:x+width/2-height*.15,y:y-height},rim,Math.max(1,height*.055));
 }
@@ -104,7 +104,7 @@ export class World {
           : ['#53615a','#45544f','#4d5b54'];
         polygon(ctx,corners,palette[neutral]);
         const inner = [track(-137, near),track(137, near),track(137, far),track(-137, far)];
-        polygon(ctx,inner,visibleMode === 'raft' ? ['#37636c','#2b5560','#325d65'][neutral] 
+        polygon(ctx,inner,visibleMode === 'raft' ? ['#37636c','#2b5560','#325d65'][neutral]
           : ['#626c60','#5c685d','#535e55'][neutral]);
         line(ctx,inner[0],inner[1],'#151e2188',Math.max(1,inner[0].scale * 2.5));
         for (const side of [-46, 46]) {
