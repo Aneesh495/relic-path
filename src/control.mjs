@@ -13,7 +13,9 @@ export function choose(reading, policy, tuning = Tuning) {
     target = LANE * coinLane;
   }
   if (hazardDistance > 0 && hazardDistance <= (policy === 'avoid' ? 113 : tuning.gate) && hazard === 'gate') {
-    target = LANE * hazardLane;
+    // In Avoid, clear the inner edge of the gate and leave room to brake
+    // before the next coin, including on current-assisted rafts.
+    target = (policy === 'avoid' ? LANE - 24 : LANE) * hazardLane;
   }
   if (hazardDistance > 0 && hazardDistance <= tuning.sweep && hazard === 'sweep') {
     target = 0;

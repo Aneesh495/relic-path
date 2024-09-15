@@ -82,3 +82,15 @@ test('pause and restore are preserved in portable recording',()=>{
   assert.equal(replay(trace).state.turns,1);
   assert.deepEqual(trace.lifecycle.map(item=>item.type),['pause','restore']);
 });
+
+test('Avoid clears a fast raft gate without brushing the following coin',()=>{
+  for(const driver of ['structured','frame']) {
+    const r = new Recorder({profile:'ember-ridge',speed:'high',policy:'avoid',seed:187},driver);
+    const agent = controller(driver,'avoid');
+    while (!r.run.terminal && r.run.turns<153 && !r.run.coins) r.advance(agent.act(r.run));
+    const assessment = replay(r.finish());
+    assert.equal(assessment.state.turns,153);
+    assert.equal(assessment.state.coins,0);
+    assert.equal(assessment.state.terminal,null);
+  }
+});
