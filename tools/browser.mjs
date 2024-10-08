@@ -16,6 +16,8 @@ const {values} = parseArgs({options:{
 }});
 const address = `http://127.0.0.1:${Number(values.port)}/`;
 const source = sourceIdentity();
+const catalog = JSON.parse(await readFile(new URL('../public/catalog.json',import.meta.url),'utf8'));
+const catalogCount = catalog.entries.length;
 const built = await fetch(address + 'build.json').then(res => res.json());
 assert.equal(built.source,source,'Browser server source mismatch');
 const output = resolve(values.out);
@@ -200,9 +202,9 @@ try {
   await snapshot('expedition-desktop.png');
 
   await click('[data-panel=catalog]');
-  await waitFor('title rows',async()=> (await read('catalog-status')).includes('49 of 49'));
+  await waitFor('title rows',async()=> (await read('catalog-status')) === `${catalogCount} of ${catalogCount} scope entries`);
   await js(`${val('catalog-filter')}.value='Gold Edition';${val('catalog-filter')}.dispatchEvent(new Event('input'))`);
-  assert.equal(await read('catalog-status'),'2 of 49 scope entries');
+  assert.equal(await read('catalog-status'),`2 of ${catalogCount} scope entries`);
   report.checks.push('Catalog loaded and filtered to both distinct Gold Editions');
 
   await click('[data-panel=expedition]');
@@ -213,21 +215,28 @@ try {
   await click('#primary-action');
   await waitFor('manual live',async()=> (await read('view-status')) === 'MANUAL LIVE');
   await key('KeyA','a');
-  await key('ArrowUp','ArrowUp');
-  await key('ArrowDown','ArrowDown');
+  await waitFor('advance jump cue',async()=> (await read('cue-detail')).startsWith('Broken span in'));
+  await key('KeyW','w',70);
+  await waitFor('advance slide cue',async()=> (await read('cue-detail')).startsWith('Low beam in'));
+  await key('KeyS','s',70);
+  await waitFor('advance turn cue',async()=> (await read('cue-detail')).startsWith('Corner in'));
+  const leftCorner = (await read('cue-action')).includes('left');
+  await key(leftCorner?'ArrowLeft':'ArrowRight',leftCorner?'ArrowLeft':'ArrowRight',70);
+  await waitFor('manual cue-driven first turn',async()=> Number(await read('turns')) === 1);
   await key('Escape','Escape',25);
   await waitFor('pause',async()=> (await read('view-status')) === 'PAUSED');
   const frozen = await read('view-tick');
   await delay(180);
   assert.equal(await read('view-tick'),frozen);
-  report.checks.push('Out-of-range seed rejected; manual drift, jump, slide, and keyboard pause exercised');
+  report.checks.push('Out-of-range seed rejected; early jump, slide and turn inputs cleared the first trail at visible cues');
   await navigate();
   assert.equal(await read('view-status'),'PAUSED');
   report.checks.push('Reload recovered a paused, independently replayed checkpoint');
+  const manualTurns = Number(await read('turns'));
   await select('driver','frame');
   await click('#pause');
   await click('#telemetry summary');
-  await waitFor('frame agent turn',async()=>Number(await read('turns')) >= 1 && await read('confidence') === '100%');
+  await waitFor('frame agent turn',async()=>Number(await read('turns')) > manualTurns && await read('confidence') === '100%');
   await snapshot('expedition-frame-agent.png');
   await click('#pause');
   await click('#save');
@@ -248,23 +257,41 @@ try {
   await atomic(downloaded,bytes);
   report.download = {download,actions:verified.actions,events:verified.events,hash:digest(bytes)};
 
-  await click('[data-panel=replay]');
+  await click('#replay-last');
+  await waitFor('direct replay verified',async()=> (await read('replay-status')) === 'VERIFIED');
+  report.checks.push('Direct run replay used the independent worker without a file round trip');
   const bad = join(temp,'bad.json');
   await atomic(bad,'{}');
   await fileInput(bad);
   await waitFor('invalid trace rejected',async()=> (await read('replay-status')) === 'REJECTED');
   await fileInput(downloaded);
   await waitFor('trace independently verified',async()=> (await read('replay-status')) === 'VERIFIED');
+  await fileInput(downloaded);
+  await waitFor('same file reload',async()=> (await read('replay-status')) === 'VERIFIED');
   await click('#replay-toggle');
-  await waitFor('replay completion',async()=> (await read('replay-status')) === 'PLAYBACK COMPLETE',18000);
+  const replayStarted = performance.now();
+  await waitFor('replay completion',async()=> (await read('replay-status')) === 'PLAYBACK COMPLETE',25000);
+  const playbackElapsed = performance.now()-replayStarted;
+  const expectedElapsed = verified.actions * 50;
+  assert(Math.abs(playbackElapsed-expectedElapsed)<750,'Replay drifted from the fixed tick clock');
+  report.playback = {expectedMs:expectedElapsed,observedMs:Math.round(playbackElapsed)};
+
   await click('#replay-reset');
   assert((await read('replay-position')).startsWith('Tick 0'));
-  report.checks.push('Invalid replay rejected; downloaded trace played to its recorded end and rewound');
+  report.checks.push('Invalid replay rejected; same-file upload revalidated, played at the recorded pace, and rewound');
 
   await click('[data-panel=expedition]');
   await click('#reset');
   await waitFor('close the earlier expedition',async()=> (await read('view-status'))==='ENDED');
   if (values.matrix) await browserMatrix();
+  report.viewportChecks = [];
+  for (const [width,height,mobile] of [[320,568,true],[768,1024,true],[844,390,true],[1140,790,false]]) {
+    await method('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1.25,mobile});
+    await method('Emulation.setPageScaleFactor',{pageScaleFactor:1});
+    const actual = await js('({page:document.documentElement.scrollWidth,visual:visualViewport.width})');
+    assert.equal(actual.page,width,`Horizontal overflow at ${width} × ${height}`);
+    report.viewportChecks.push({width,height,mobile,...actual});
+  }
   await method('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await method('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
   await method('Emulation.setPageScaleFactor',{pageScaleFactor:1});
@@ -287,12 +314,23 @@ try {
   await method('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});
   await delay(135);
   await method('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await waitFor('mobile jump cue',async()=> (await read('cue-detail')).startsWith('Broken span in'));
+  const trail = await point('#world');
+  await method('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[trail]});
+  await method('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:trail.x,y:trail.y-46}]});
+  await method('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await waitFor('mobile swiped past the gap',async()=> (await read('cue-detail')).startsWith('Low beam in'));
+  await tap('#scene-pause');
+  await waitFor('in-view touch pause',async()=> (await read('view-status')) === 'PAUSED');
+  const pausedTrace = await js("JSON.parse(localStorage.getItem('relic-path/session-v1'))");
+  assert(pausedTrace.actions.some(([action])=>action & 4),'Touch swipe jump missing from actual trace');
+  assert(pausedTrace.actions.some(([action])=>action & 2),'Touch drift missing from actual trace');
+  assert.equal(pausedTrace.summary.terminal,null);
   await tap('#reset');
   await waitFor('touch cancel',async()=> (await read('view-status')) === 'ENDED');
   const phoneTrace = await js("JSON.parse(localStorage.getItem('relic-path/session-v1'))");
-  assert(phoneTrace.actions.some(([action])=>action & 2),'Touch drift missing from actual trace');
   assert.equal(phoneTrace.lifecycle.at(-1).type,'restart');
-  report.checks.push('390px viewport without overflow, touch drift, and run cancellation exercised');
+  report.checks.push('320px through desktop, landscape fit, touch drift, swipe jump and in-view pause verified');
   assert.deepEqual(report.consoleErrors,[]);
   assert.deepEqual(report.failedRequests,[]);
   report.status = 'passed';

@@ -151,3 +151,10 @@ td a{display:inline-block}
 }
 .run-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .run-actions button{gap:4px;font-size:12px}
+
+@media (pointer:coarse),(max-width:760px) {
+  .primary:has(.manual-active) .touch{position:sticky;bottom:max(5px,env(safe-area-inset-bottom));z-index:4;background:#0b1518e8;padding:4px;border:1px solid #2c3f44;border-radius:7px}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+  .scene{min-height:0;height:min(62vh,340px);width:100%;aspect-ratio:auto}
+}
