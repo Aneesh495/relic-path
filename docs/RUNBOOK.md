@@ -25,4 +25,4 @@ Run `make verify-run TRACE=/path/to/trace.json` against its source. Browser repl
 
 ## Inspect a failed long run
 
-Each [soak](../tools/soak.mjs) writes a separate status record, and on a controlled failure includes the exact recorded controls accumulated so far as a diagnostic. Preserve both files before another attempt. Inspect clock continuity, suspended processes, terminal cause, policy state, and exact source. A failed process cannot restart a single certified interval. Start a new run in a different output file after identifying the cause.
+Each [soak](../tools/soak.mjs) writes a separate status record, and on a controlled failure includes the exact recorded controls accumulated so far as a diagnostic. Preserve both files before another attempt. Inspect clock continuity, suspended processes, terminal cause, policy state, and exact source. A failed process cannot restart a single certified interval. Start a new run in a different output file after identifying the cause. Pass a unique output path with `make soak SOAK_OUT=.evidence/frame-avoid-attempt-2.json`. Each attempt reserves its identity and retains the actual clock sample when continuity fails.

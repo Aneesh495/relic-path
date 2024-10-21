@@ -32,8 +32,8 @@ h1{font-size:clamp(42px,5.4vw,74px);letter-spacing:-.06em}
 .section-aside{color:var(--muted);text-align:right;margin:0 0 4px}
 .layout,.replay-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,326px);gap:18px;align-items:start}
 .primary{min-width:0}
-.scene{position:relative;border:1px solid #35464a;border-radius:var(--radius);overflow:hidden;aspect-ratio:1.82;isolation:isolate;min-height:300px;background:#19282c url("./art/ravine.webp") center/cover}
-.scene canvas{width:100%;height:100%;display:block}
+.scene{position:relative;width:100%;border:1px solid #35464a;border-radius:var(--radius);overflow:hidden;aspect-ratio:1.82;isolation:isolate;min-height:300px;background:#19282c url("./art/ravine.webp") center/cover}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .scene::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(0deg,#071014dc,transparent 21%,transparent 76%,#091115b3),linear-gradient(90deg,#08101466,transparent 64%)}
 .view-top,.view-footer{position:absolute;display:flex;justify-content:space-between;align-items:center;inset:14px 16px auto;z-index:3}
 .view-footer{inset:auto 16px 14px;color:#d7ded9;font:700 10px var(--mono);letter-spacing:.13em}

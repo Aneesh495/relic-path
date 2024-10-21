@@ -288,7 +288,13 @@ try {
   for (const [width,height,mobile] of [[320,568,true],[768,1024,true],[844,390,true],[1140,790,false]]) {
     await method('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1.25,mobile});
     await method('Emulation.setPageScaleFactor',{pageScaleFactor:1});
-    const actual = await js('({page:document.documentElement.scrollWidth,visual:visualViewport.width})');
+    const actual = await js(`(() => {
+      const [scene,panel]=[document.querySelector('#race-view'),document.querySelector('.layout .settings')]
+        .map(node=>node.getBoundingClientRect());
+      return {page:document.documentElement.scrollWidth,visual:visualViewport.width,
+        separated:scene.right<=panel.left+1 || scene.bottom<=panel.top+1};
+    })()`);
+    assert(actual.separated,`Game and controls overlap at ${width} × ${height}`);
     assert.equal(actual.page,width,`Horizontal overflow at ${width} × ${height}`);
     report.viewportChecks.push({width,height,mobile,...actual});
   }

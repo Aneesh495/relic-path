@@ -16,14 +16,14 @@ Open [the local expedition console](http://127.0.0.1:4173/). Select one of ten s
 | Player control | Input |
 | --- | --- |
 | Left or right drift | A or D |
-| Jump or slide | Up or Down |
+| Jump or slide | Up / W / Space or Down / S |
 | Commit a corner or fork | Left or Right when the turn cue appears |
 | Pause or resume | Escape |
-| Touch | On-screen drift, turn, jump, and slide controls |
+| Touch | On-screen controls or swipe on the trail to jump, slide, and turn |
 
 Five turns earn a relic. The explorer journal banks completed manual runs and unlocks keepsakes locally. The display counts reached coin marks as opportunities. Collect and Avoid describe the agent's objective. Manual runs can be inspected under either policy after recording.
 
-Download a trace and open it in **Replay** to check the complete input and event stream before playback. Closing the browser can save an active run. A successful reload recovers it in a paused state and marks the trace as segmented.
+Press jump, slide, or turn as soon as its warning appears. Relic Path queues the input until it can take effect. Select **Replay run** to verify and play your latest recording, or download it as a portable trace. Closing the browser can save an active run. A successful reload recovers it in a paused state and marks the trace as segmented.
 
 ## Reproduce
 
