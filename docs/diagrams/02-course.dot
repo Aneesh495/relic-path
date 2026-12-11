@@ -1,0 +1,18 @@
+digraph RelicPath {
+  graph [rankdir=TB, bgcolor="#fbfcfc", nodesep=0.42, ranksep=0.47, pad=0.3, label="Course identity and branch edges", labelloc=t, fontname="Helvetica", fontsize=20];
+  node [shape=box, style="rounded,filled", color="#547775", fillcolor="#e5f0ed", fontcolor="#172c2c", fontname="Helvetica", margin="0.22,0.12"];
+  edge [color="#62807b", fontname="Helvetica", fontsize=10, fontcolor="#395553"];
+  n0 [label="Seed + segment index\n+ history word"];
+  n1 [label="Mix 32-bit ID"];
+  n2 [label="Hazards, coins\nand corner sign"];
+  n3 [label="Left edge\nadvance 1 biome"];
+  n4 [label="Right edge\nadvance 2 biomes"];
+  n5 [label="Next segment\ncarry overshoot"];
+  n0 -> n1 [label=""];
+  n1 -> n2 [label=""];
+  n2 -> n3 [label="left"];
+  n2 -> n4 [label="right"];
+  n3 -> n5 [label="mix left history"];
+  n4 -> n5 [label="mix right history"];
+  n5 -> n0 [label="new identity", style=dashed];
+}

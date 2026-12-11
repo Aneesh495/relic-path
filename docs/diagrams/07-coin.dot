@@ -1,0 +1,16 @@
+digraph RelicPath {
+  graph [rankdir=TB, bgcolor="#fbfcfc", nodesep=0.42, ranksep=0.47, pad=0.3, label="Coin interaction at the crossing point", labelloc=t, fontname="Helvetica", fontsize=20];
+  node [shape=box, style="rounded,filled", color="#547775", fillcolor="#e5f0ed", fontcolor="#172c2c", fontname="Helvetica", margin="0.22,0.12"];
+  edge [color="#62807b", fontname="Helvetica", fontsize=10, fontcolor="#395553"];
+  n0 [label="Previous x, z"];
+  n1 [label="Current x, z"];
+  n2 [label="Coin z within swept tick"];
+  n3 [label="Interpolate x in exact\ninteger numerator"];
+  n4 [label="Apply turn lean and\n34-unit pickup radius"];
+  n5 [label="Pickup event or miss"];
+  n0 -> n3 [label=""];
+  n1 -> n3 [label=""];
+  n2 -> n3 [label=""];
+  n3 -> n4 [label=""];
+  n4 -> n5 [label=""];
+}

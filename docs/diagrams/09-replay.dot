@@ -1,0 +1,18 @@
+digraph RelicPath {
+  graph [rankdir=TB, bgcolor="#fbfcfc", nodesep=0.42, ranksep=0.47, pad=0.3, label="Independent evidence verification", labelloc=t, fontname="Helvetica", fontsize=20];
+  node [shape=box, style="rounded,filled", color="#547775", fillcolor="#e5f0ed", fontcolor="#172c2c", fontname="Helvetica", margin="0.22,0.12"];
+  edge [color="#62807b", fontname="Helvetica", fontsize=10, fontcolor="#395553"];
+  n0 [label="Trace config and controls"];
+  n1 [label="Public profile constants"];
+  n2 [label="Independent generation\nand physics"];
+  n3 [label="Event and summary\ncomparison"];
+  n4 [label="Compare frozen\npilot actions"];
+  n5 [label="Accepted trace\nor clear failure"];
+  n0 -> n2 [label=""];
+  n1 -> n2 [label="declared inputs", style=dashed];
+  n2 -> n3 [label="computed outcomes"];
+  n0 -> n3 [label="stored claims", style=dashed];
+  n0 -> n4 [label=""];
+  n3 -> n5 [label=""];
+  n4 -> n5 [label="campaign / soak", style=dashed];
+}

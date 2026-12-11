@@ -1,0 +1,17 @@
+digraph RelicPath {
+  graph [rankdir=TB, bgcolor="#fbfcfc", nodesep=0.42, ranksep=0.47, pad=0.3, label="Relic Path system architecture", labelloc=t, fontname="Helvetica", fontsize=20];
+  node [shape=box, style="rounded,filled", color="#547775", fillcolor="#e5f0ed", fontcolor="#172c2c", fontname="Helvetica", margin="0.22,0.12"];
+  edge [color="#62807b", fontname="Helvetica", fontsize=10, fontcolor="#395553"];
+  n0 [label="Course catalog\nand original trail profiles"];
+  n1 [label="Fixed-tick runner\nand route graph"];
+  n2 [label="Structured and\nframe pilots"];
+  n3 [label="Browser inputs, view\nand replay"];
+  n4 [label="Independent oracle\nand evidence verification"];
+  n0 -> n1 [label="frozen profiles"];
+  n1 -> n2 [label="observed state"];
+  n2 -> n1 [label="legal actions"];
+  n1 -> n3 [label="render and record"];
+  n1 -> n4 [label="declared game rules", style=dashed];
+  n2 -> n4 [label="committed actions", style=dashed];
+  n3 -> n4 [label="downloaded trace", style=dashed];
+}

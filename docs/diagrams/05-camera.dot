@@ -1,0 +1,14 @@
+digraph RelicPath {
+  graph [rankdir=TB, bgcolor="#fbfcfc", nodesep=0.42, ranksep=0.47, pad=0.3, label="Track, view and turn coordinates", labelloc=t, fontname="Helvetica", fontsize=20];
+  node [shape=box, style="rounded,filled", color="#547775", fillcolor="#e5f0ed", fontcolor="#172c2c", fontname="Helvetica", margin="0.22,0.12"];
+  edge [color="#62807b", fontname="Helvetica", fontsize=10, fontcolor="#395553"];
+  n0 [label="Track-local x and z"];
+  n1 [label="Physical heading\nquarter turns"];
+  n2 [label="Camera smoothing\nprofile view + turn latch"];
+  n3 [label="Projection\ngrade and depth"];
+  n4 [label="World canvas"];
+  n0 -> n3 [label="position"];
+  n1 -> n3 [label="orientation"];
+  n2 -> n3 [label="view bias"];
+  n3 -> n4 [label=""];
+}
