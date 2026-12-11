@@ -25,6 +25,7 @@ export function replay(trace, expectations = {}) {
   }
   if (index !== trace.events.length) throw new Error('Withheld or extra recorded events');
   if (!same(oracle.state, trace.summary)) throw new Error('Final physics state mismatch');
+  if (trace.purpose === 'soak' && !trace.goal?.coinPolicy) throw new Error('Missing soak coin objective');
   if (trace.goal?.sections && (oracle.state.turns !== trace.goal.sections || oracle.state.terminal)) {
     throw new Error('Section objective failed');
   }

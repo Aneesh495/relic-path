@@ -85,18 +85,28 @@ export function certifyClock(trace, observed) {
       timing.wallDurationMs < secs * 1000 || timing.wallDurationMs > secs * 1000 + 250) {
     throw new Error('Soak timing bounds failed');
   }
-  if (clock.length !== observed.tick + 1 || clock[0][0] !== 0 || clock[0][1] !== 0 ||
-      clock.at(-1)[1] !== timing.wallDurationMs) throw new Error('Incomplete clock stream');
+  if (clock.length !== secs + 1 || clock[0][0] !== 0 || clock[0][1] !== 0 ||
+      clock.at(-1)[1] !== timing.wallDurationMs || typeof timing.lateness !== 'string' ||
+      timing.lateness.length !== 4 * Math.ceil(observed.tick / 3)) throw new Error('Incomplete clock stream');
+  const delays = Uint8Array.from(atob(timing.lateness), char => char.charCodeAt(0));
+  if (delays.length !== observed.tick) throw new Error('Clock sample count mismatch');
   const start = clock[0][2];
-  for (let i = 0; i < clock.length; i++) {
-    const row = clock[i];
-    if (!Array.isArray(row) || row.length !== 3 || row[0] !== i || !Number.isInteger(row[1]) ||
-        !Number.isInteger(row[2]) || Math.abs(row[2] - start - row[1]) > 250 ||
-        (i > 0 && (row[1] <= clock[i-1][1] || row[1] - clock[i-1][1] > 250)) ||
-        row[1] < i * 1000 / TICK_HZ || row[1] - i * 1000 / TICK_HZ > 250) {
+  let previous = 0;
+  let maximum = 0;
+  for (let tick = 1; tick <= observed.tick; tick++) {
+    const delay = delays[tick - 1];
+    const elapsed = tick * 1000 / TICK_HZ + delay;
+    if (elapsed <= previous || elapsed - previous > 250) throw new Error('Clock progress gap');
+    maximum = Math.max(maximum, delay);
+    previous = elapsed;
+    if (tick % TICK_HZ !== 0) continue;
+    const row = clock[tick / TICK_HZ];
+    if (!Array.isArray(row) || row.length !== 3 || row[0] !== tick || row[1] !== elapsed ||
+        !Number.isInteger(row[2]) || Math.abs(row[2] - start - elapsed) > 250) {
       throw new Error('Invalid monotonic or wall clock sample');
     }
   }
+  if (maximum !== timing.maxLatenessMs) throw new Error('Clock maximum mismatch');
   if (observed.distance <= 0 || observed.turns <= 0 || observed.opportunities <= 0) throw new Error('Missing scored progress');
   return secs >= 86_400 ? '24-hour' : 'diagnostic';
 }
