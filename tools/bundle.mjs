@@ -5,6 +5,7 @@ import {MAX_TRACE_BYTES} from '../src/trace.mjs';
 import {replay} from '../src/replay.mjs';
 import {campaign, expectedOutcome, PLAN, rollup} from './plan.mjs';
 import {digest} from './common.mjs';
+import {verifyPilot} from './pilot-verify.mjs';
 
 const MAX_BUNDLE_BYTES = 140_000_000;
 export const traceFile = id => `${id}.json`;
@@ -45,7 +46,7 @@ export async function verifyBundle(dir, expectedSource) {
   const names = Object.keys(manifest.files ?? {}).sort();
   if (!isDeepStrictEqual(names,[...files,'rollup.json'].sort())) throw new Error('Manifest workload entries mismatch');
   if (!isDeepStrictEqual((await readdir(dir)).sort(),[...names,'manifest.json'].sort())) throw new Error('Disk workload entries mismatch');
-  if (required.length !== manifest.attempted) throw new Error('Attempted workload mismatch');
+  if (required.length !== manifest.attempted || required.length !== manifest.completed) throw new Error('Attempted workload mismatch');
   const start = performance.now();
   const rows = [];
   let totalBytes = 0;
@@ -59,6 +60,7 @@ export async function verifyBundle(dir, expectedSource) {
     if (trace.purpose !== 'stress' || trace.lifecycle.length || trace.clock.length ||
         trace.goal !== null || trace.runId !== spec.id) throw new Error('Campaign trace identity or lifecycle mismatch: '+file);
     const {state} = replay(trace,{source:manifest.source,config:spec.config,driver:spec.driver});
+    verifyPilot(trace);
     const outcome = expectedOutcome(spec,state);
     if (outcome !== trace.outcome) throw new Error('Run outcome mismatch: '+file);
     rows.push({spec,state,outcome,missedHandoffs:missedHandoffs(trace),timing:measured(trace)});
