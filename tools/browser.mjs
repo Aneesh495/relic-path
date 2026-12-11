@@ -30,12 +30,18 @@ const browser = spawn(values.chrome, [
   '--disable-sync','--disable-breakpad','--no-first-run','--no-default-browser-check',
   '--remote-debugging-address=127.0.0.1','--remote-debugging-port=0',
   '--user-data-dir='+temp,'about:blank',
-], {stdio:'ignore'});
+], {stdio:['ignore','ignore','pipe']});
 const closed = once(browser,'exit');
 closed.catch(()=>{});
 const report = {source,address,checks:[],screenshots:{},consoleErrors:[],failedRequests:[]};
 let socket;
 let browserFailed;
+let browserStderr = '';
+browser.stderr.setEncoding('utf8');
+browser.stderr.on('data',text=>{ browserStderr=(browserStderr+text).slice(-3500); });
+browser.once('exit',(code,signal)=>{
+  if (!socket) browserFailed = new Error('Chrome startup exited '+(signal ?? code)+' '+browserStderr);
+});
 browser.on('error',error => {browserFailed=error;});
 let id = 0;
 const pending = new Map();
@@ -291,11 +297,12 @@ try {
     const actual = await js(`(() => {
       const [scene,panel]=[document.querySelector('#race-view'),document.querySelector('.layout .settings')]
         .map(node=>node.getBoundingClientRect());
-      return {page:document.documentElement.scrollWidth,visual:visualViewport.width,
+      return {page:document.documentElement.scrollWidth,client:document.documentElement.clientWidth,visual:visualViewport.width,
         separated:scene.right<=panel.left+1 || scene.bottom<=panel.top+1};
     })()`);
     assert(actual.separated,`Game and controls overlap at ${width} × ${height}`);
-    assert.equal(actual.page,width,`Horizontal overflow at ${width} × ${height}`);
+    if (mobile) assert.equal(actual.client,width);
+    assert.equal(actual.page,actual.client,`Horizontal overflow at ${width} × ${height}`);
     report.viewportChecks.push({width,height,mobile,...actual});
   }
   await method('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
@@ -343,6 +350,8 @@ try {
 } catch (error) {
   report.status = 'failed';
   report.problem = error.message;
+  if (browserStderr) report.browserStderr = browserStderr;
+  if (!socket && browserStderr) console.error(browserStderr);
   throw error;
 } finally {
   await atomic(join(output,'browser-report.json'),json(report));
