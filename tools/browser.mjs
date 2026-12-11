@@ -5,12 +5,14 @@ import {join, resolve} from 'node:path';
 import {once} from 'node:events';
 import {setTimeout as delay} from 'node:timers/promises';
 import {parseArgs} from 'node:util';
-import {atomic, digest, json, sourceIdentity} from './common.mjs';
+import {atomic, controller, digest, json, sourceIdentity} from './common.mjs';
 import {replay} from '../src/replay.mjs';
+import {Runner} from '../src/engine.mjs';
+import {PROFILES} from '../src/profiles.mjs';
 
 const {values} = parseArgs({options:{
   chrome:{type:'string', default:process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome'},
-  port:{type:'string',default:'4173'}, out:{type:'string',default:'.evidence/browser'},
+  port:{type:'string',default:'4173'}, out:{type:'string',default:'.evidence/browser'}, matrix:{type:'boolean'},
 }});
 const address = `http://127.0.0.1:${Number(values.port)}/`;
 const source = sourceIdentity();
@@ -97,6 +99,62 @@ async function fileInput(path) {
   const {root} = await method('DOM.getDocument');
   const {nodeId} = await method('DOM.querySelector',{nodeId:root.nodeId,selector:'#trace-file'});
   await method('DOM.setFileInputFiles',{nodeId,files:[path]});
+}
+
+async function browserMatrix() {
+  const codebook = [
+    [1,'KeyA','a'], [2,'KeyD','d'], [4,'ArrowUp','ArrowUp'], [8,'ArrowDown','ArrowDown'],
+    [16,'ArrowLeft','ArrowLeft'], [32,'ArrowRight','ArrowRight'],
+  ];
+  report.keyboardMatrix = [];
+  for (const profile of PROFILES) {
+    const config = {profile:profile.id,seed:42057,itinerary:'fixed',speed:'standard',policy:'avoid'};
+    const route = new Runner(config);
+    const pilot = controller('structured','avoid');
+    const inputs = [];
+    while (!route.terminal && !route.turns) {
+      const input = pilot.act(route);
+      inputs.push(input);
+      route.step(input);
+    }
+    assert.equal(route.terminal,null);
+    await select('profile',profile.id);
+    await select('driver','manual');
+    await select('itinerary','fixed');
+    await select('policy','avoid');
+    await click('#primary-action');
+    await waitFor('manual path started',async()=> (await read('view-status'))==='MANUAL LIVE');
+    const readTick = async()=> Number((await read('view-tick')).split(' ').at(-1));
+    const before = await readdir(output);
+    let previous = 0;
+    for (let i=0;i<inputs.length;i++) {
+      if (inputs[i] === previous) continue;
+      const limit = performance.now()+2200;
+      while (await readTick() < i && performance.now() < limit) await delay(3);
+      if (await readTick() > i+1) throw new Error(`Late keyboard input on ${profile.id} at ${i}`);
+      for (const [bit,code,key] of codebook) if ((previous^inputs[i]) & bit) {
+        await method('Input.dispatchKeyEvent',{type:inputs[i]&bit ? 'keyDown':'keyUp',code,key});
+      }
+      previous = inputs[i];
+    }
+    for (const [bit,code,key] of codebook) if (previous & bit) await method('Input.dispatchKeyEvent',{type:'keyUp',code,key});
+    await waitFor('completed keyboard section '+profile.id,async()=> Number(await read('turns')) >= 1,2000);
+    await click('#reset');
+    await waitFor('run ended',async()=> (await read('view-status'))==='ENDED');
+    await click('#save');
+    let file;
+    await waitFor('keyboard trace '+profile.id,async()=> {
+      file = (await readdir(output)).find(name=>!before.includes(name) && /^relic-path-.*\.json$/.test(name));
+      return Boolean(file);
+    });
+    const bytes = await readFile(join(output,file));
+    const trace = JSON.parse(bytes);
+    const proof = replay(trace,{source,driver:'manual',config:route.config});
+    assert.equal(proof.state.terminal,null);
+    assert.equal(proof.state.coins,0);
+    report.keyboardMatrix.push({profile:profile.id,sectionCount:proof.state.turns,inputs:proof.actions,
+      file,sha256:digest(bytes)});
+  }
 }
 
 try {
@@ -191,22 +249,38 @@ try {
   assert((await read('replay-position')).startsWith('Tick 0'));
   report.checks.push('Invalid replay rejected; downloaded trace played to its recorded end and rewound');
 
+  if (values.matrix) {
+    await click('[data-panel=expedition]');
+    await click('#reset');
+    await browserMatrix();
+  }
   await method('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await method('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
-  await click('[data-panel=expedition]');
-  await click('#reset');
-  await select('driver','manual');
-  await click('#primary-action');
+  await method('Emulation.setPageScaleFactor',{pageScaleFactor:1});
+  await js("localStorage.removeItem('relic-path/session-v1')");
+  await navigate();
+  await js('window.scrollTo(0,0)');
+  const geometry = await js('({vw:innerWidth,sw:document.documentElement.scrollWidth,x:scrollX,y:scrollY,visual:visualViewport.width,scale:visualViewport.scale})');
+  report.mobileViewport = geometry;
+  assert.deepEqual(geometry,{vw:390,sw:390,x:0,y:0,visual:390,scale:1});
+  await snapshot('expedition-mobile.png');
+  const tap = async selector => {
+    const location = await point(selector);
+    await method('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[location]});
+    await method('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  };
+  await tap('#primary-action');
+  await waitFor('touch start',async()=> (await read('view-status'))==='MANUAL LIVE');
   const touch = await point('[data-control=right]');
   await method('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});
-  await delay(130);
+  await delay(135);
   await method('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  assert(await js('document.documentElement.scrollWidth===innerWidth'));
-  await click('#reset');
-  await js('window.scrollTo(0,0)');
-  await delay(150);
-  await snapshot('expedition-mobile.png');
-  report.checks.push('390px viewport, touch drift, and run cancellation exercised');
+  await tap('#reset');
+  await waitFor('touch cancel',async()=> (await read('view-status')) === 'ENDED');
+  const phoneTrace = await js("JSON.parse(localStorage.getItem('relic-path/session-v1'))");
+  assert(phoneTrace.actions.some(([action])=>action & 2),'Touch drift missing from actual trace');
+  assert.equal(phoneTrace.lifecycle.at(-1).type,'restart');
+  report.checks.push('390px viewport without overflow, touch drift, and run cancellation exercised');
   assert.deepEqual(report.consoleErrors,[]);
   assert.deepEqual(report.failedRequests,[]);
   report.status = 'passed';
