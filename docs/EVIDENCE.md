@@ -9,7 +9,7 @@ The downloadable release evidence includes the frozen source, workload records, 
 | Frame, occlusion and controls | [Raster](../src/instrument.mjs), [control](../src/control.mjs), [calibration](../tools/calibrate.mjs) | Visible-gauge scope with frozen and retuned baselines |
 | Adversarial and corrupt evidence | [Verifier](../tools/bundle.mjs), [mutations](../tools/negative.mjs) | Raw verifier outputs in the evidence package |
 | Publisher map catalog | [Matrix sources and access](TARGETS.md) | Listings audited within declared scope, no permitted third-party execution |
-| Independent continuity | [Soak harness](../tools/soak.mjs), [clock checks](../src/trace.mjs) | Full 24-hour outcomes are open |
+| Independent continuity | [Soak harness](../tools/soak.mjs), [clock checks](../src/trace.mjs) | Full 24-hour outcomes are open. The initial preview attempts stopped on host clock gaps with no in-game deaths. |
 | Release integrity | [Staging script](../tools/release-pack.sh), [notes](RELEASE.md) | Tag and asset digests supplied by GitHub |
 | Original source and history milestones | Source and commit history | Open at preview stage |
 
