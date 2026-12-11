@@ -107,8 +107,8 @@ export class Runner {
     for (const coin of segment.coins) {
       if (oldZ >= coin.at || this.z < coin.at) continue;
       this.opportunities++;
-      const interpolated = oldX + (this.x - oldX) * (coin.at - oldZ) / segment.speed + lean;
-      if (coin.lane === 2 || Math.abs(interpolated - coin.lane * LANE) <= 34) {
+      const crossing = (oldX + lean - coin.lane * LANE) * segment.speed + (this.x - oldX) * (coin.at - oldZ);
+      if (coin.lane === 2 || Math.abs(crossing) <= 34 * segment.speed) {
         this.coins++;
         this.event('coin', {at:coin.at, lane:coin.lane});
       }
