@@ -1,4 +1,4 @@
-import {sweepLane} from './engine.mjs';
+import {activeMode, sweepLane} from './engine.mjs';
 import {LANE, MODES} from './profiles.mjs';
 
 function polygon(context, points, color) {
@@ -34,49 +34,74 @@ function bevel(context, x, y, width, height, color, rim) {
   line(context,{x:x-width/2+height*.2,y:y-height},{x:x+width/2-height*.15,y:y-height},rim,Math.max(1,height*.055));
 }
 
-export function formatCue(runner) {
-  const remaining = runner.segment.length - runner.z;
-  if (remaining < 145) {
-    if (runner.branch) return runner.branch < 0 ? '← LEFT LOCKED' : 'RIGHT LOCKED →';
-    return runner.segment.fork === -1 ? '← TURN LEFT' : runner.segment.fork === 1 ? 'TURN RIGHT →' : '← CHOOSE A FORK →';
-  }
-  const item = runner.segment.hazards.find(hazard => hazard.at > runner.z && hazard.at - runner.z < 159);
-  if (!item) return '';
-  if (item.kind === 'gap') return '↑ JUMP · BROKEN SPAN';
-  if (item.kind === 'beam') return '↓ SLIDE · LOW BEAM';
-  if (item.kind === 'sweep') return 'STAY CENTER · SWINGING ARM';
-  if (item.kind === 'gate') return item.lane < 0 ? 'A · DRIFT LEFT' : 'DRIFT RIGHT · D';
-  return 'BLOCKED PATH';
+const lerp = (from,to,amount) => from + (to - from) * amount;
+
+function sample(runner, previous, alpha) {
+  if (!previous) return runner;
+  const sameSection = previous.index === runner.segment.index;
+  return {
+    z:sameSection ? lerp(previous.z,runner.z,alpha) : runner.z,
+    distance:lerp(previous.distance,runner.distance,alpha),
+    x:lerp(previous.x,runner.x,alpha), vx:lerp(previous.vx,runner.vx,alpha),
+    camera:lerp(previous.camera,runner.camera,alpha),
+    air:runner.air && previous.air ? lerp(previous.air,runner.air,alpha) : runner.air,
+    slide:runner.slide, tick:lerp(previous.tick,runner.tick,alpha),
+  };
 }
+
+const ROAD_WIDTH = 148;
+const VIEW_END = 760;
+const PALETTES = {
+  'ember-ridge':['#777366','#615e54','#4e594e'],
+  'rime-bank':['#92a7ad','#778e98','#657b82'],
+  'cedar-vault':['#70664a','#67593f','#554f3c'],
+  'echo-grotto':['#706879','#5c5366','#4a485a'],
+  'copperworks':['#776754','#6b594b','#5e5048'],
+  'siltwater':['#557d79','#476b6a','#3d5e5f'],
+  'moon-archive':['#59637b','#484e67','#54566c'],
+  'razor-bend':['#84775d','#726957','#686354'],
+  'twin-arches':['#61776c','#577066','#4b6460'],
+  'kite-spire':['#909c9f','#727f83','#697379'],
+};
+const WATER = ['#315b64','#254750','#37616c'];
 
 export class World {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(([entry]) => {
+        this.size = {width:entry.contentRect.width,height:entry.contentRect.height};
+      });
+      this.resizeObserver.observe(canvas);
+    }
   }
 
-  draw(runner) {
+  draw(runner, previous = null, alpha = 1) {
     const {canvas, ctx} = this;
-    const width = Math.round(canvas.clientWidth);
-    const height = Math.round(canvas.clientHeight);
+    const width = this.size?.width || canvas.clientWidth;
+    const height = this.size?.height || canvas.clientHeight;
     if (!width || !height) return;
     const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
-    if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const pixelWidth = Math.round(width*dpr);
+    const pixelHeight = Math.round(height*dpr);
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+    ctx.setTransform(pixelWidth/width, 0, 0, pixelHeight/height, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    const {profile} = runner.segment;
-    const n = runner.segment.index;
+    const {segment} = runner;
+    const {profile} = segment;
+    const n = segment.index;
+    const frame = sample(runner,previous,alpha);
     const h = height * .365;
     const track = (x, depth, altitude = 0) => {
       const scale = 1 / (1 + Math.max(-25, depth) / 73);
       const rise = Math.min(1, depth / 580);
-      const bend = (runner.camera * .0035 * rise * rise + runner.heading * .009 * rise) * width;
+      const bend = frame.camera * .0031 * rise * rise * width;
       const slope = profile.grade * .007 * height * rise;
       return {x:width * .55 + bend + x * scale * width / 340,
-              y:h + (height * .61 * scale) - altitude * scale - slope, scale};
+              y:h + (height * .53 * scale) - altitude * scale - slope, scale};
     };
 
     const veil = ctx.createLinearGradient(0, 0, 0, height);
@@ -86,50 +111,71 @@ export class World {
     ctx.fillStyle = veil;
     ctx.fillRect(0,0,width,height);
 
-    const total = runner.distance;
-    const first = Math.floor(total / 34) * 34;
     const props = [];
-    for (let i = 23; i >= 0; i--) {
-      const absolute = first + i * 34;
-      const near = Math.max(-24, absolute - total);
-      const far = near + 34;
-      const neutral = (Math.floor(absolute / 34) + n) % 3;
-      const local = runner.z + near;
-      const visibleMode = local >= 200 && local < 765 ? profile.mode : 'foot';
-      const gap = runner.segment.hazards.some(obstacle => obstacle.kind === 'gap' && Math.abs(obstacle.at - local - 17) < 20);
-      const support = [-151, 151];
-      const corners = [track(support[0], near),track(support[1], near),track(support[1], far),track(support[0], far)];
-      if (!gap && visibleMode !== 'cable' && visibleMode !== 'sail') {
-        const palette = visibleMode === 'raft' ? ['#2b5158','#3b6370','#254650']
-          : ['#53615a','#45544f','#4d5b54'];
-        polygon(ctx,corners,palette[neutral]);
-        const inner = [track(-137, near),track(137, near),track(137, far),track(-137, far)];
-        polygon(ctx,inner,visibleMode === 'raft' ? ['#37636c','#2b5560','#325d65'][neutral]
-          : ['#626c60','#5c685d','#535e55'][neutral]);
-        line(ctx,inner[0],inner[1],'#151e2188',Math.max(1,inner[0].scale * 2.5));
-        for (const side of [-46, 46]) {
-          line(ctx,track(side,near),track(side,far),visibleMode === 'cart' ? '#a5a093' : '#c1b89a37',Math.max(1,inner[0].scale * 2.3));
+    const finish = segment.length - frame.z;
+    const surfacePalette = PALETTES[profile.id];
+    const pieces = [-22,Math.max(-22,Math.min(VIEW_END,finish))];
+    // Split tiles at real mode changes and gap edges so the visible road never
+    // covers a missing span or continues straight through a marked corner.
+    const gaps = segment.hazards.filter(mark=>mark.kind === 'gap');
+    const edge = [-15,15];
+    const stops = [200,765,...gaps.flatMap(mark=>edge.map(delta=>mark.at+delta))];
+    for (const location of stops) {
+      const depth = location-frame.z;
+      if (depth>pieces[0] && depth<pieces[1]) pieces.push(depth);
+    }
+    for (let depth=32-frame.distance%32; depth<Math.min(VIEW_END,finish); depth+=32) pieces.push(depth);
+    pieces.sort((left,right)=>right-left);
+    if (finish>=-22 && finish<=VIEW_END) {
+      this.forkRoad(ctx,track,segment.fork,runner.branch,finish,profile.hue);
+      props.push({depth:finish,type:'fork',x:0});
+    }
+    for (let i=0;i<pieces.length-1;i++) {
+      const far = pieces[i];
+      const near = pieces[i+1];
+      const local = frame.z+(near+far)/2;
+      const paletteIndex = (Math.floor((frame.distance+local-frame.z)/32)+n+3)%3;
+      const mode = activeMode(segment,local);
+      const missing = gaps.some(mark=>Math.abs(mark.at-local)<15);
+      if (missing) {
+        for (const depth of [near,far]) {
+          if (gaps.some(mark=>Math.abs(Math.abs(mark.at-frame.z-depth)-15)<.001)) {
+            line(ctx,track(-ROAD_WIDTH,depth),track(ROAD_WIDTH,depth),'#e4a162',Math.max(2,track(0,depth).scale*3));
+          }
         }
-        line(ctx,corners[0],corners[3],'#b8b19777',Math.max(1,corners[0].scale * 1.7));
-        line(ctx,corners[1],corners[2],'#b8b19777',Math.max(1,corners[1].scale * 1.7));
-      } else if (visibleMode === 'cable') {
-        line(ctx,track(0,near,height*.16),track(0,far,height*.16),'#c2ab7d',Math.max(1,corners[0].scale*4));
-      } else if (visibleMode === 'sail') {
-        for (const x of support) line(ctx,track(x,near),track(x,far),'#c3d5ce62',2);
+        continue;
       }
-      if (i > 0 && Math.floor(absolute/34) % 3 === 0 && visibleMode === 'foot') {
-        for (const x of support) props.push({depth:near, type:'lamp', x});
+      const corners = [track(-ROAD_WIDTH,near),track(ROAD_WIDTH,near),track(ROAD_WIDTH,far),track(-ROAD_WIDTH,far)];
+      if (mode === 'cable') {
+        line(ctx,track(0,near,height*.19),track(0,far,height*.19),'#d2b78a',Math.max(1,corners[0].scale*4));
+        for (const lane of [-LANE,LANE]) line(ctx,track(lane,near),track(lane,far),'#a5beb565',Math.max(1,corners[0].scale));
+      } else if (mode === 'sail') {
+        for (const side of [-ROAD_WIDTH,ROAD_WIDTH]) line(ctx,track(side,near),track(side,far),'#c3d5ce62',2);
+        line(ctx,track(0,near),track(0,far),'#e2d6ad63',1);
+      } else {
+        polygon(ctx,corners,mode === 'raft' ? WATER[paletteIndex] : surfacePalette[paletteIndex]);
+        line(ctx,corners[0],corners[1],'#17212453',Math.max(1,corners[0].scale*2));
+        line(ctx,corners[0],corners[3],'#d6cbab65',Math.max(1,corners[0].scale*1.7));
+        line(ctx,corners[1],corners[2],'#d6cbab65',Math.max(1,corners[1].scale*1.7));
+        for (const side of [-46,46]) {
+          const color = mode === 'cart' ? '#d8bea0' : '#d6cfaa46';
+          line(ctx,track(side,near),track(side,far),color,Math.max(1,corners[0].scale*(mode==='cart'?3.4:1.7)));
+        }
+      }
+      if (i%3===0 && near>27 && mode==='foot') for (const x of [-ROAD_WIDTH,ROAD_WIDTH]) props.push({depth:near,type:'lamp',x});
+    }
+    for (const item of segment.coins) {
+      if (item.at > runner.z && item.at-frame.z<VIEW_END) {
+        if(item.lane===2) {
+          for(const x of [-LANE,0,LANE]) props.push({depth:item.at-frame.z,type:'coin',x});
+        } else props.push({depth:item.at-frame.z,type:'coin',x:item.lane*LANE});
       }
     }
-    for (const item of runner.segment.coins) {
-      if (item.at > runner.z) props.push({depth:item.at-runner.z, type:'coin', x:item.lane * LANE});
+    for (const item of segment.hazards) {
+      if (item.at-runner.z < -16 || item.at-frame.z>VIEW_END || item.kind==='gap') continue;
+      const zAtImpact = runner.z + Math.ceil(Math.max(0,item.at-runner.z)/segment.speed)*segment.speed;
+      props.push({depth:item.at-frame.z,type:item.kind,x:(item.kind==='sweep'?sweepLane(zAtImpact,item):item.lane)*LANE});
     }
-    for (const item of runner.segment.hazards) {
-      if (item.at <= runner.z - 9) continue;
-      const side = item.kind === 'sweep' ? sweepLane(runner.z, item) : item.lane;
-      props.push({depth:item.at-runner.z, type:item.kind, x:side * LANE});
-    }
-    props.push({depth:runner.segment.length-runner.z,type:'fork',x:0});
     for (const prop of props.sort((a,b) => b.depth-a.depth)) {
       const p = track(prop.x, prop.depth);
       const s = p.scale * Math.min(width, height * 1.8) / 740;
@@ -154,49 +200,74 @@ export class World {
         bevel(ctx,center.x,center.y-55*s,305*s,19*s,'#506061','#c99d72');
         if (prop.type === 'wall') bevel(ctx,center.x,center.y,305*s,55*s,'#3f302a','#d69363');
       } else if (prop.type === 'gate') {
-        for (const side of [-150,0,150]) {
-          const post = track(side,prop.depth);
-          bevel(ctx,post.x,post.y,15*s,84*s,'#252e30',glow);
+        for (const side of [-LANE,0,LANE]) {
+          const gate = track(side,prop.depth);
+          if (side !== prop.x) {
+            bevel(ctx,gate.x,gate.y,91*s,45*s,'#69463c','#efa782');
+          } else {
+            for (const offset of [-35,35]) {
+              bevel(ctx,gate.x+offset*s,gate.y,8*s,71*s,'#345a52','#a9efd5');
+              disc(ctx,gate.x+offset*s,gate.y-74*s,5*s,5*s,'#baf1d5');
+            }
+          }
         }
-        const block = track(-prop.x,prop.depth);
-        bevel(ctx,block.x,block.y,143*s,40*s,'#603e33','#e29767');
-        disc(ctx,p.x,p.y-85*s,7*s,7*s,'#baf1d5');
       } else if (prop.type === 'fork') {
-        const {fork} = runner.segment;
+        const {fork} = segment;
         for (const side of fork ? [fork] : [-1,1]) {
-          const a = track(side * 96,prop.depth);
-          const b = track(side * 215,prop.depth+70);
-          line(ctx,a,b,'#d4a765a0',Math.max(3,s * 20));
-          bevel(ctx,a.x,a.y,18*s,79*s,'#3a413a','#f1c580');
-          disc(ctx,a.x,a.y-84*s,8*s,8*s,'#f9ca78');
+          const post = track(side*121,prop.depth);
+          bevel(ctx,post.x,post.y,19*s,82*s,'#3e4c48','#f5d791');
+          disc(ctx,post.x,post.y-87*s,8*s,8*s,'#f9ca78');
         }
       }
     }
 
-    for (let i = 0; i < 24; i++) {
-      const x = ((i * 191 + runner.tick * (i % 5 - 2) / 2) % width + width) % width;
-      const y = (i * 73 + runner.tick * (profile.weather === 'rain' ? 2 : .2)) % height;
-      if (profile.weather === 'rain') line(ctx,{x,y},{x:x-4,y:y+12},'#a1d1f14a',1);
-      else disc(ctx,x,y,1+i%3/2,1+i%3/3,profile.hue + (i%2 ? '75' : '35'));
+    if (!this.reducedMotion?.matches) {
+      for (let i = 0; i < 24; i++) {
+        const x = ((i * 191 + frame.tick * (i % 5 - 2) / 2) % width + width) % width;
+        const y = (i * 73 + frame.tick * (profile.weather === 'rain' ? 2 : .2)) % height;
+        if (profile.weather === 'rain') line(ctx,{x,y},{x:x-4,y:y+12},'#a1d1f14a',1);
+        else disc(ctx,x,y,1+i%3/2,1+i%3/3,profile.hue + (i%2 ? '75' : '35'));
+      }
     }
-    this.explorer(runner,track,width,height);
+    this.explorer(runner,frame,track,width,height);
   }
 
-  explorer(runner, track, width, height) {
+  forkRoad(context,track,fork,branch,finish,tint) {
+    const choices = fork ? [fork] : [-1,1];
+    for (const side of choices) {
+      const selected = branch === side;
+      for (let i=5;i>=0;i--) {
+        const approach = track(side*(49+i*31),finish+i*19);
+        const far = track(side*(80+i*31),finish+(i+1)*19);
+        const width = (fork ? 121 : 74)*track(0,finish+i*19).scale;
+        const offset = selected ? '#c8bc84' : '#8ba49c';
+        polygon(context,[
+          {x:approach.x-width/2,y:approach.y},{x:approach.x+width/2,y:approach.y},
+          {x:far.x+width*.46,y:far.y},{x:far.x-width*.46,y:far.y},
+        ],i%2===0 ? tint : offset);
+      }
+    }
+  }
+
+  explorer(runner, frame, track, width, height) {
     const {ctx} = this;
-    const p = track(runner.x, 23);
+    const p = track(frame.x, 0);
     if (!runner.air) disc(ctx,p.x,p.y-2,26*p.scale,8*p.scale,'#060e12a0');
     const scale = Math.max(.62,Math.min(width/650,height/390));
-    const jump = runner.air ? Math.sin((runner.air / (runner.mode === 'sail' ? 19 : 16)) * Math.PI) * 36 : 0;
+    const jump = runner.air ? Math.sin((frame.air / (runner.mode === 'sail' ? 19 : 16)) * Math.PI) * 36 : 0;
     const crouch = runner.slide ? .57 : 1;
-    const stride = runner.tick ? Math.sin(runner.tick*.62)*10 : 5;
+    const stride = frame.tick ? Math.sin(frame.tick*.62)*(runner.mode==='foot' ? 10 : 3) : 5;
     ctx.save();
     ctx.translate(p.x,p.y-jump*scale);
     ctx.scale(scale,scale*crouch);
-    ctx.rotate(runner.vx*.009);
+    ctx.rotate(frame.vx*.009);
     if (runner.mode === 'raft' || runner.mode === 'cart') {
       bevel(ctx,0,6,68,22,runner.mode === 'raft' ? '#5f5541' : '#2f4044','#c4a779');
       if (runner.mode === 'cart') for (const x of [-20,20]) disc(ctx,x,5,6,6,'#141d20');
+    }
+    if (runner.mode === 'cable') {
+      const wire = track(0,0,height*.19);
+      line(ctx,{x:0,y:-54},{x:(wire.x-p.x)/scale,y:(wire.y-p.y)/scale},'#cbb891',2);
     }
     if (runner.mode === 'sail') {
       polygon(ctx,[{x:-77,y:-96},{x:0,y:-129},{x:77,y:-96},{x:0,y:-102}],'#a87b46');

@@ -26,8 +26,8 @@
       </div>
       <div class="layout">
         <div class="primary">
-          <section class="scene" aria-label="Playable expedition">
-            <canvas id="world" aria-label="Runner, terrain, hazards and turns"></canvas>
+          <section id="race-view" class="scene" aria-label="Playable expedition">
+            <canvas id="world" tabindex="-1" aria-label="Runner, terrain, hazards and turns"></canvas>
             <div class="view-top"><span class="chip"><i></i><span id="view-status">READY</span></span><span id="view-profile" class="view-profile">EMBER RIDGE</span></div>
             <div id="welcome" class="welcome">
               <p id="welcome-kicker" class="eyebrow">FIRST TRAIL</p>
@@ -35,8 +35,9 @@
               <p id="welcome-detail">A scorched causeway suspended over the caldera.</p>
               <button id="primary-action" class="gold primary-button"><span aria-hidden="true">▶</span> Begin run</button>
             </div>
-            <div id="cue" class="cue" aria-live="off"></div>
-            <div class="view-footer"><span id="view-mode">ON FOOT</span><span id="view-tick">TICK 000000</span></div>
+            <div id="countdown" class="countdown" hidden>Get ready</div>
+            <div id="cue" class="cue" hidden><strong id="cue-action"></strong><span id="cue-detail"></span></div>
+            <div class="view-footer"><span id="view-mode">ON FOOT</span><span class="view-run-tools"><span id="view-tick">TICK 000000</span><button id="scene-pause" class="scene-pause" type="button" hidden aria-label="Pause run">Ⅱ</button></span></div>
           </section>
           <dl id="metrics" class="metrics">
             <div><dt>Distance</dt><dd><span id="distance">0</span> <small>m</small></dd></div>
@@ -46,8 +47,8 @@
           </dl>
           <div class="controls-strip" aria-label="Keyboard controls">
             <div><kbd>A</kbd><kbd>D</kbd><span>Drift</span></div>
-            <div><kbd>↑</kbd><span>Jump</span></div>
-            <div><kbd>↓</kbd><span>Slide</span></div>
+            <div><kbd>↑</kbd><kbd>W</kbd><span>Jump</span></div>
+            <div><kbd>↓</kbd><kbd>S</kbd><span>Slide</span></div>
             <div><kbd>←</kbd><kbd>→</kbd><span>Turn</span></div>
             <div><kbd>Esc</kbd><span>Pause</span></div>
           </div>
@@ -74,8 +75,12 @@
               <div><label for="itinerary">Route</label><select id="itinerary" name="itinerary"><option value="expedition">Expedition</option><option value="fixed">Single biome</option></select></div>
             </div>
             <p id="form-error" class="alert" role="alert" hidden></p>
+            <button id="setup-launch" class="gold setup-launch" type="button">Begin run</button>
             <div class="button-row"><button id="pause" class="outline" type="button" disabled>Pause</button><button id="reset" class="outline" type="button" disabled>End run</button></div>
-            <button id="save" class="outline save" type="button" disabled>Download run trace <span aria-hidden="true">↧</span></button>
+            <div class="run-actions">
+              <button id="save" class="outline save" type="button" disabled>Download trace <span aria-hidden="true">↧</span></button>
+              <button id="replay-last" class="outline save" type="button" disabled>Replay run <span aria-hidden="true">▷</span></button>
+            </div>
           </form>
           <details id="telemetry"><summary>Live instrument <span aria-hidden="true">⌄</span></summary>
             <dl class="telemetry-values">
@@ -107,6 +112,7 @@
           <p>Load a Relic Path trace. The independent simulator checks every control, event and final result before playback.</p>
           <label for="trace-file">Run trace (.json)</label><input id="trace-file" type="file" accept=".json,application/json">
           <div id="replay-message" role="status"></div>
+          <button id="cancel-verification" class="outline" type="button" hidden>Cancel verification</button>
           <div class="button-row"><button id="replay-toggle" class="gold" disabled>Play replay</button><button id="replay-reset" class="outline" disabled>Rewind</button></div>
           <p id="replay-position" class="mono"></p>
         </aside>
