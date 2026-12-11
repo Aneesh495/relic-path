@@ -114,7 +114,7 @@ td a{display:inline-block}
  .topbar .icon-button span{display:none}
  main{width:calc(100% - 28px)}.section-head{margin:22px 0 13px}.section-aside{display:none}
  .layout,.replay-grid{display:flex;flex-direction:column;gap:12px}.layout>* ,.replay-grid>*{width:100%}
- .scene{min-height:262px}.controls-strip{margin:9px 0}.touch{display:grid}
+ .scene{width:100%;aspect-ratio:auto;height:clamp(262px,53vw,430px);min-height:0}.controls-strip{margin:9px 0}.touch{display:grid}
  .trail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics div{padding:8px}.metrics dd{font-size:23px}
  .view-top,.view-footer{left:9px;right:9px}.welcome{width:58%}.welcome h2{font-size:clamp(38px,10vw,62px)}
 }
