@@ -1,5 +1,6 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
 import {mkdir, open, rename, stat, unlink} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import os from 'node:os';
@@ -19,7 +20,12 @@ export function sourceIdentity() {
   let commit;
   try {
     commit = execFileSync('git',['rev-parse','HEAD'], {encoding:'utf8', stdio:['ignore','pipe','ignore']}).trim();
-  } catch { return 'unbound'; }
+  } catch {
+    try {
+      const metadata = JSON.parse(readFileSync(new URL('../BUILD.json',import.meta.url),'utf8'));
+      return /^[0-9a-f]{40}$/.test(metadata.source) ? metadata.source : 'unbound';
+    } catch { return 'unbound'; }
+  }
   const state = execFileSync('git',['status','--porcelain'],{encoding:'utf8'});
   return state ? `dirty-${commit}` : commit;
 }
