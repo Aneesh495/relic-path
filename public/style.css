@@ -119,3 +119,9 @@ td a{display:inline-block}
  .view-top,.view-footer{left:9px;right:9px}.welcome{width:58%}.welcome h2{font-size:clamp(38px,10vw,62px)}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+.journal{display:flex;flex-wrap:wrap;align-items:center;gap:6px 15px;margin-top:12px;border:1px solid var(--line);padding:12px;border-radius:7px;color:var(--muted);font-size:12px}
+.journal strong{color:var(--paper)}
+.journal .relics{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
+.journal .relics span{background:#131d20;padding:4px 6px;border:1px solid #2e4145;border-radius:5px}
+.journal .relics .unlocked{color:var(--gold);background:#28241a;border-color:#745b39}
+@media(max-width:450px){.primary,.settings{min-width:0}.welcome{width:65%}.scene canvas{position:absolute;inset:0}.journal .relics{margin-left:0}}
