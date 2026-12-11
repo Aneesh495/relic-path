@@ -7,6 +7,7 @@ POLICY ?= avoid
 SECONDS_TO_RUN ?= 86400
 BUNDLE ?= .evidence/$(LEVEL)
 TRACE ?= .evidence/expedition-demo.json
+SOAK_OUT ?= .evidence/soak-$(MODE)-$(POLICY).json
 
 .PHONY: bootstrap doctor build test play demo bench stress routes map-matrix acceptance verify verify-run docs soak browser release prove
 bootstrap: doctor
@@ -46,7 +47,7 @@ docs:
 prove:
 	$(NODE) tools/prove.mjs
 soak:
-	$(NODE) tools/soak.mjs --mode "$(MODE)" --policy "$(POLICY)" --seconds "$(SECONDS_TO_RUN)"
+	$(NODE) tools/soak.mjs --mode "$(MODE)" --policy "$(POLICY)" --seconds "$(SECONDS_TO_RUN)" --out "$(SOAK_OUT)"
 browser:
 	$(NODE) tools/browser.mjs --port "$(PORT)" --matrix
 release:
