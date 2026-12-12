@@ -7,9 +7,19 @@ import {sourceIdentity} from './common.mjs';
 const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8',
   '.mjs':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.webp':'image/webp'};
 const contentPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'";
-const {values} = parseArgs({options:{port:{type:'string', default:'4173'}}});
+function fail(message) {
+  console.error(`Relic Path server: ${message}`);
+  process.exit(1);
+}
+
+let values;
+try {
+  ({values} = parseArgs({options:{port:{type:'string', default:'4173'}}}));
+} catch (error) {
+  fail(error.message);
+}
 const port = Number(values.port);
-if (!Number.isInteger(port) || port < 1 || port > 65535) throw new RangeError('Invalid loopback port');
+if (!/^\d+$/.test(values.port.trim()) || !Number.isInteger(port) || port < 1 || port > 65535) fail(`Invalid loopback port: ${JSON.stringify(values.port)} (expected an integer from 1 to 65535)`);
 const root = resolve(import.meta.dirname,'..');
 const source = sourceIdentity();
 const reply = (response, code, type, body) => response.writeHead(code,{'content-type':type}).end(body);
