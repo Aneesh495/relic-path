@@ -1,12 +1,11 @@
 import {mkdir, readdir} from 'node:fs/promises';
 import {join} from 'node:path';
-import {parseArgs} from 'node:util';
 import {campaign, expectedOutcome, PLAN, rollup} from './plan.mjs';
 import {missedHandoffs,traceFile} from './bundle.mjs';
-import {atomic,digest,environment,json,sourceIdentity} from './common.mjs';
+import {parseToolArgs,atomic,digest,environment,json,sourceIdentity} from './common.mjs';
 import {runCase} from './run-case.mjs';
 
-const {values} = parseArgs({options:{
+const {values} = parseToolArgs('campaign', {options:{
   level:{type:'string',default:'quick'}, out:{type:'string'},
 }});
 const source = sourceIdentity();

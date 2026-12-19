@@ -4,13 +4,12 @@ import {mkdir, mkdtemp, readFile, readdir, rm} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import {once} from 'node:events';
 import {setTimeout as delay} from 'node:timers/promises';
-import {parseArgs} from 'node:util';
-import {atomic, controller, digest, json, sourceIdentity} from './common.mjs';
+import {parseToolArgs,atomic, controller, digest, json, sourceIdentity} from './common.mjs';
 import {replay} from '../src/replay.mjs';
 import {Runner} from '../src/engine.mjs';
 import {PROFILES} from '../src/profiles.mjs';
 
-const {values} = parseArgs({options:{
+const {values} = parseToolArgs('browser', {options:{
   chrome:{type:'string', default:process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome'},
   port:{type:'string',default:'4173'}, out:{type:'string',default:'.evidence/browser'}, matrix:{type:'boolean'},
 }});

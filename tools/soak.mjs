@@ -1,5 +1,4 @@
 import {setTimeout as delay} from 'node:timers/promises';
-import {parseArgs} from 'node:util';
 import {performance} from 'node:perf_hooks';
 import {mkdir, open, statfs} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
@@ -7,9 +6,9 @@ import {dirname} from 'node:path';
 import {Certified, POLICIES, TICK_HZ} from '../src/profiles.mjs';
 import {Recorder} from '../src/trace.mjs';
 import {replay} from '../src/replay.mjs';
-import {atomic, controller, environment, json, sourceIdentity} from './common.mjs';
+import {parseToolArgs,atomic, controller, environment, json, sourceIdentity} from './common.mjs';
 
-const {values} = parseArgs({options:{
+const {values} = parseToolArgs('soak', {options:{
   mode:{type:'string', default:'frame'}, policy:{type:'string', default:'avoid'},
   seconds:{type:'string', default:'86400'}, out:{type:'string'},
 }});
