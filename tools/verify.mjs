@@ -1,11 +1,10 @@
-import {parseArgs} from 'node:util';
 import {replay} from '../src/replay.mjs';
 import {MAX_TRACE_BYTES} from '../src/trace.mjs';
 import {boundedRead,verifyBundle} from './bundle.mjs';
-import {json,sourceIdentity} from './common.mjs';
+import {parseToolArgs,json,sourceIdentity} from './common.mjs';
 import {verifyPilot} from './pilot-verify.mjs';
 
-const {values,positionals} = parseArgs({allowPositionals:true,options:{
+const {values,positionals} = parseToolArgs('verify', {allowPositionals:true,options:{
   bundle:{type:'boolean'},source:{type:'string'},allowForeign:{type:'boolean'},
 }});
 if (positionals.length !== 1) throw new Error('Usage: node tools/verify.mjs [--bundle] [--source SHA] TRACE_OR_DIRECTORY');

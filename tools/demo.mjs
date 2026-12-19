@@ -1,10 +1,9 @@
-import {parseArgs} from 'node:util';
 import {options} from '../src/course.mjs';
 import {replay} from '../src/replay.mjs';
-import {atomic,json,sourceIdentity} from './common.mjs';
+import {parseToolArgs,atomic,json,sourceIdentity} from './common.mjs';
 import {runCase} from './run-case.mjs';
 
-const {values} = parseArgs({options:{out:{type:'string',default:'.evidence/expedition-demo.json'}}});
+const {values} = parseToolArgs('demo', {options:{out:{type:'string',default:'.evidence/expedition-demo.json'}}});
 const source = sourceIdentity();
 const configuration = options({seed:42057,profile:'razor-bend',policy:'collect',speed:'high'});
 const trace = runCase({id:'integrated-demo',config:configuration,driver:'frame',sections:14},source,'recording');

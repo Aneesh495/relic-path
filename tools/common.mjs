@@ -1,3 +1,4 @@
+import {parseArgs} from 'node:util';
 import {createHash, randomUUID} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
@@ -59,4 +60,23 @@ export function controller(driver, policy, tuning) {
   const frame = new FrameController(policy,tuning);
   const pixels = new Uint8ClampedArray(WIDTH * HEIGHT * 4);
   return {act:runner => frame.act(rasterize(observe(runner),pixels)), sensor:frame};
+}
+
+// Command-line tools report a bad argument as one line that names the tool,
+// instead of the stack trace Node prints for an uncaught parseArgs error.
+export function parseToolArgs(tool, config) {
+  let parsed;
+  try {
+    parsed = parseArgs(config);
+  } catch (error) {
+    console.error('Relic Path ' + tool + ': ' + error.message);
+    process.exit(1);
+  }
+  for (const [name, value] of Object.entries(parsed.values)) {
+    if (typeof value === 'string' && value.trim() === '') {
+      console.error('Relic Path ' + tool + ': --' + name + ' needs a non-empty value');
+      process.exit(1);
+    }
+  }
+  return parsed;
 }

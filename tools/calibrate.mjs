@@ -1,12 +1,11 @@
-import {parseArgs} from 'node:util';
 import {Tuning} from '../src/control.mjs';
 import {options} from '../src/course.mjs';
 import {PROFILES} from '../src/profiles.mjs';
 import {replay} from '../src/replay.mjs';
-import {atomic, digest, environment, json, sourceIdentity} from './common.mjs';
+import {parseToolArgs,atomic, digest, environment, json, sourceIdentity} from './common.mjs';
 import {runCase} from './run-case.mjs';
 
-const {values} = parseArgs({options:{out:{type:'string',default:'.evidence/calibration.json'}}});
+const {values} = parseToolArgs('calibration', {options:{out:{type:'string',default:'.evidence/calibration.json'}}});
 const source = sourceIdentity();
 if (!/^[0-9a-f]{40}$/.test(source)) throw new Error('Calibration requires a clean source commit');
 const LEARNING = [15361,38239,54367];

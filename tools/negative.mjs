@@ -2,10 +2,9 @@ import assert from 'node:assert/strict';
 import {cp, mkdir, mkdtemp, readFile, rm, unlink} from 'node:fs/promises';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {parseArgs} from 'node:util';
-import {atomic,digest,json,sourceIdentity} from './common.mjs';
+import {parseToolArgs,atomic,digest,json,sourceIdentity} from './common.mjs';
 
-const {values} = parseArgs({options:{input:{type:'string'},report:{type:'string',default:'.evidence/negative.json'}}});
+const {values} = parseToolArgs('negative controls', {options:{input:{type:'string'},report:{type:'string',default:'.evidence/negative.json'}}});
 if (!values.input) throw new Error('Pass a verified quick bundle with --input');
 const source = sourceIdentity();
 const read = async file => JSON.parse(await readFile(file,'utf8'));
