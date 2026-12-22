@@ -94,7 +94,10 @@ export class PlayInput {
 
   release(source, cancelled = false) {
     this.held.delete(source);
-    if (cancelled) this.pressed.delete(source);
+    if (cancelled) {
+      this.pressed.delete(source);
+      if (this.queued?.sources.delete(source) && this.queued.sources.size === 0) this.queued = null;
+    }
   }
 
   clear() {
@@ -105,8 +108,8 @@ export class PlayInput {
 
   next(runner) {
     const cue = target(runner);
-    const pressed = new Set(this.pressed.values());
-    const active = new Set([...this.held.values(),...pressed]);
+    const pressed = [...this.pressed.entries()];
+    const active = new Set([...this.held.values(),...this.pressed.values()]);
     this.pressed.clear();
     const steer = Number(active.has(steerKeys[1])) - Number(active.has(steerKeys[0]));
     let gesture = null;
@@ -114,9 +117,10 @@ export class PlayInput {
     if (this.queued && (this.queued.section !== runner.segment.index || this.queued.at !== cue?.at)) this.queued = null;
     // A fresh opposite input during the preview can replace a queued choice
     // until the simulator actually latches it.
-    for (const control of pressed) {
+    for (const [source,control] of pressed) {
       if (matching(control,cue)) {
-        this.queued = {control,section:runner.segment.index,at:cue.at};
+        if (this.queued?.control === control) this.queued.sources.add(source);
+        else this.queued = {control,section:runner.segment.index,at:cue.at,sources:new Set([source])};
       } else if (control === 'jump' || control === 'slide') {
         gesture = control;
       }
