@@ -54,3 +54,36 @@ test('cancelled tap and pause cannot carry a gesture into a later tick',()=>{
   while (r.z<r.segment.hazards[0].at-9) r.step(input.next(r));
   assert.equal(input.next(r),0);
 });
+
+test('pointer cancellation removes a queued jump, but normal release preserves it',()=>{
+  for (const cancelled of [true,false]) {
+    const r = new Runner();
+    const input = new PlayInput();
+    while (!input.cue(r)) r.step(0);
+    assert.equal(input.cue(r).status,'approach');
+    input.hold('pointer-1','jump');
+    assert.equal(input.next(r),0);
+    assert.equal(input.cue(r).status,'queued');
+    input.release('pointer-1',cancelled);
+    assert.equal(input.cue(r).status,cancelled?'approach':'queued');
+    let jumped=false;
+    while(r.z<r.segment.hazards[0].at-9){
+      const action=input.next(r);
+      jumped ||= Boolean(action&Actions.JUMP);
+      r.step(action);
+    }
+    assert.equal(jumped,!cancelled);
+  }
+});
+
+test('cancelling one of two queued jump sources preserves the other',()=>{
+  const r=new Runner(), input=new PlayInput();
+  while (!input.cue(r)) r.step(0);
+  input.hold('pointer-1','jump');
+  input.hold('pointer-2','jump');
+  input.next(r);
+  input.release('pointer-2',true);
+  assert.equal(input.cue(r).status,'queued');
+  input.release('pointer-1',true);
+  assert.equal(input.cue(r).status,'approach');
+});
