@@ -118,3 +118,14 @@ test('journal preserves valid accounts beside malformed ones and rejects invalid
   assert.equal(bank(safe,{...trace,runId:'x'.repeat(81)}),safe);
   assert.equal(bank(safe,trace).relics,1);
 });
+
+test('soak certification rejects malformed initial wall-clock anchors', () => {
+  const observed = {tick:20, terminal:null, distance:1, turns:1, opportunities:1};
+  const trace = {purpose:'soak', goal:{seconds:1}, lifecycle:[],
+    clock:[[0,0,10000],[20,1000,11000]],
+    timing:{maxLatenessMs:0,wallDurationMs:1000,lateness:btoa(String.fromCharCode(...Array(20).fill(0)))}};
+  assert.equal(certifyClock(trace,observed),'diagnostic');
+  for (const anchor of [[0,0], [0,0,'invalid'], [0,0,10000,0], [0,0,10000.5], {0:0,1:0,2:10000}]) {
+    assert.throws(()=>certifyClock({...trace,clock:[anchor,trace.clock[1]]},observed),/clock/i);
+  }
+});
