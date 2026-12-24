@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Runner,Actions} from '../src/engine.mjs';
-import {PlayInput} from '../src/play-input.mjs';
+import {PlayInput,playCue} from '../src/play-input.mjs';
 import {PROFILES} from '../src/profiles.mjs';
 
 test('following early hazard and corner cues works at both paces in every profile',()=>{
@@ -86,4 +86,18 @@ test('cancelling one of two queued jump sources preserves the other',()=>{
   assert.equal(input.cue(r).status,'queued');
   input.release('pointer-1',true);
   assert.equal(input.cue(r).status,'approach');
+});
+
+test('queued turn cue describes the chosen direction and ignores stale sections',()=>{
+  const r=new Runner();
+  r.z=r.segment.length-180;
+  r.branch=0;
+  const direction=r.segment.fork < 0 ? 'turnRight' : 'turnLeft';
+  const queued={section:r.segment.index,at:r.segment.length,control:direction};
+  const next=playCue(r,queued);
+  assert.equal(next.status,'queued');
+  assert.equal(next.control,direction);
+  assert.equal(next.instruction,direction==='turnLeft'?'← Turn left':'Turn right →');
+  const stale=playCue(r,{...queued,section:r.segment.index-1});
+  assert.notEqual(stale.status,'queued');
 });
