@@ -1,3 +1,4 @@
+import {PROFILE_BY_ID} from "../src/profiles.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Runner, Actions, encode} from '../src/engine.mjs';
@@ -93,4 +94,27 @@ test('Avoid clears a fast raft gate without brushing the following coin',()=>{
     assert.equal(assessment.state.coins,0);
     assert.equal(assessment.state.terminal,null);
   }
+});
+
+test('journal preserves valid accounts beside malformed ones and rejects invalid awards', () => {
+  const data = {version:1,relics:Number.MAX_SAFE_INTEGER,runs:['previous'],
+    accounts:{'rime-bank':{distance:7,turns:2,coins:1},'sunken-ruins':null}};
+  // Pick a second real profile regardless of its display name.
+  data.accounts['rime-bank'] = null;
+  const valid = {distance:8,turns:3,coins:2};
+  const profiles = Object.keys(PROFILE_BY_ID);
+  data.accounts[profiles.find(id=>id!=='rime-bank')] = valid;
+  const journal = openJournal(JSON.stringify(data));
+  assert.equal(journal.relics,Number.MAX_SAFE_INTEGER);
+  assert.deepEqual(journal.accounts[profiles.find(id=>id!=='rime-bank')],valid);
+  assert.equal(Object.hasOwn(journal.accounts,'rime-bank'),false);
+  const trace = {runId:'new',driver:'manual',lifecycle:[],config:{profile:'rime-bank'},
+    summary:{distance:1,turns:0,coins:1,relics:1,tick:1}};
+  assert.equal(bank(journal,trace),journal);
+  const safe = openJournal(null);
+  for (const value of [-1,NaN,Infinity,0.5]) {
+    assert.equal(bank(safe,{...trace,summary:{...trace.summary,relics:value}}),safe);
+  }
+  assert.equal(bank(safe,{...trace,runId:'x'.repeat(81)}),safe);
+  assert.equal(bank(safe,trace).relics,1);
 });
