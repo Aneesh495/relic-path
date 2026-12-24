@@ -30,13 +30,14 @@ function matching(control, cue) {
 export function playCue(runner, queued = null) {
   const cue = target(runner);
   if (!cue) return null;
+  const pending = queued?.section === runner.segment.index && queued.at === cue.at && matching(queued.control,cue);
   const distance = Math.ceil(cue.distance / 10);
   if (cue.kind === 'turn') {
     const branch = runner.branch || cue.lane;
     const instruction = branch < 0 ? '← Turn left' : branch > 0 ? 'Turn right →' : '← Choose a fork →';
     const control = branch < 0 ? 'turnLeft' : branch > 0 ? 'turnRight' : 'turn';
     if (runner.branch) return {instruction:branch < 0 ? '← Left turn locked' : 'Right turn locked →', detail:'Stay on the path', control, status:'locked'};
-    if (queued?.at === cue.at) return {instruction,detail:'Turn queued',control:queued.control,status:'queued'};
+    if (pending) return {instruction:queued.control === 'turnLeft' ? '← Turn left' : 'Turn right →',detail:'Turn queued',control:queued.control,status:'queued'};
     return {instruction,detail:canStart(runner,cue,control) ? 'Turn now' : 'Corner in '+distance+' m',control,
       status:canStart(runner,cue,control) ? 'now' : 'approach'};
   }
@@ -46,7 +47,7 @@ export function playCue(runner, queued = null) {
     const ticks = Math.ceil(cue.distance / runner.segment.speed);
     const covered = control === 'jump' ? runner.air >= ticks+3 : runner.slide >= ticks+1;
     if (covered) return {instruction:control === 'jump' ? 'Jump in progress' : 'Slide in progress',detail:name,control,status:'locked'};
-    if (queued?.at === cue.at) return {instruction:key+' '+action, detail:action+' queued',control,status:'queued'};
+    if (pending) return {instruction:key+' '+action, detail:action+' queued',control,status:'queued'};
     const now = canStart(runner,cue,control);
     return {instruction:key+' '+action,detail:now ? name+' · Now' : name+' in '+distance+' m',control,status:now ? 'now' : 'approach'};
   }
