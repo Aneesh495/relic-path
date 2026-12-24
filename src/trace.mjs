@@ -85,7 +85,8 @@ export function certifyClock(trace, observed) {
       timing.wallDurationMs < secs * 1000 || timing.wallDurationMs > secs * 1000 + 250) {
     throw new Error('Soak timing bounds failed');
   }
-  if (clock.length !== secs + 1 || clock[0][0] !== 0 || clock[0][1] !== 0 ||
+  if (clock.length !== secs + 1 || !Array.isArray(clock[0]) || clock[0].length !== 3 ||
+      clock[0][0] !== 0 || clock[0][1] !== 0 || !Number.isSafeInteger(clock[0][2]) ||
       clock.at(-1)[1] !== timing.wallDurationMs || typeof timing.lateness !== 'string' ||
       timing.lateness.length !== 4 * Math.ceil(observed.tick / 3)) throw new Error('Incomplete clock stream');
   const delays = Uint8Array.from(atob(timing.lateness), char => char.charCodeAt(0));
