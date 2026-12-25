@@ -5,11 +5,11 @@ export const TURN_WINDOW = 120;
 export const LIMIT_TICKS = 86_400 * TICK_HZ + 1200;
 
 export const MODES = Object.freeze({
-  foot: {name: 'Foot', grip: 4, drift: 0},
-  sail: {name: 'Wind sail', grip: 3, drift: 1},
-  cart: {name: 'Rail cart', grip: 7, drift: 0},
-  raft: {name: 'Flood skiff', grip: 3, drift: 2},
-  cable: {name: 'Zip cable', grip: 6, drift: 0},
+  foot: Object.freeze({name: 'Foot', grip: 4, drift: 0}),
+  sail: Object.freeze({name: 'Wind sail', grip: 3, drift: 1}),
+  cart: Object.freeze({name: 'Rail cart', grip: 7, drift: 0}),
+  raft: Object.freeze({name: 'Flood skiff', grip: 3, drift: 2}),
+  cable: Object.freeze({name: 'Zip cable', grip: 6, drift: 0}),
 });
 
 export const PROFILES = [
