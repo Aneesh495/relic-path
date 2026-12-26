@@ -41,7 +41,9 @@ export class Recorder {
   }
 
   finish(timing = null) {
-    return {...this.trace, summary:this.run.summary(), timing};
+    // Persisting a recording must not retain aliases to run-length pairs,
+    // nested lifecycle details, or timing evidence that can change later.
+    return structuredClone({...this.trace, summary:this.run.summary(), timing});
   }
 }
 
