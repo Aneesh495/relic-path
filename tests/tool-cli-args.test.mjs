@@ -46,3 +46,10 @@ test('demo still writes its recording with a valid --out', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /"path":"\.evidence\/cli-args-demo\.json"/);
 });
+
+test('verify reports a missing trace on one line', () => {
+  const result = run('verify', '/no/such');
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /^Relic Path verify: ENOENT/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+});
