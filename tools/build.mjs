@@ -3,6 +3,8 @@ import {resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {atomic,json,sourceIdentity} from './common.mjs';
 
+try {
+
 const {values} = parseArgs({options:{out:{type:'string',default:'dist/site'}}});
 const root = resolve(import.meta.dirname,'..');
 const output = resolve(values.out);
@@ -20,3 +22,8 @@ try {
   await rename(temp,output);
 } finally { await rm(temp,{recursive:true,force:true}); }
 console.log(json({output,source}).trimEnd());
+} catch (error) {
+  const reason = error && error.message ? error.message : String(error);
+  console.error('Relic Path build: ' + reason);
+  process.exitCode = 1;
+}

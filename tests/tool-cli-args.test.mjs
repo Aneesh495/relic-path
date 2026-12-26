@@ -53,3 +53,10 @@ test('verify reports a missing trace on one line', () => {
   assert.match(result.stderr, /^Relic Path verify: ENOENT/);
   assert.doesNotMatch(result.stderr, /\n\s+at /);
 });
+
+test('build reports an unexpected positional argument on one line', () => {
+  const result = run('build', '/no/such/dir/out');
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /^Relic Path build: Unexpected argument/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+});
