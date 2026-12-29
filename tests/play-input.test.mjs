@@ -124,3 +124,20 @@ test('gate drift cues correct overshoot on either side instead of steering farth
   assert.ok(checked>=6);
   assert.deepEqual([...lanes].sort(),[-1,1]);
 });
+
+test('unexpected capture loss cancels a held button but implicit loss after pointerup preserves queue',()=>{
+  for (const released of [false,true]) {
+    const input=new PlayInput(), r=new Runner();
+    while (!input.cue(r)) r.step(0);
+    input.hold('button-1','jump');
+    assert.equal(input.next(r),0);
+    assert.equal(input.cue(r).status,'queued');
+    if (released) input.release('button-1');
+    input.captureLost('button-1');
+    assert.equal(input.cue(r).status,released?'queued':'approach');
+  }
+  const input=new PlayInput(), r=new Runner();
+  input.hold('button-2','jump');
+  input.captureLost('button-2');
+  assert.equal(input.next(r),0,'loss before the next tick must remove a pending gesture');
+});

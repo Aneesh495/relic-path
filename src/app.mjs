@@ -542,7 +542,7 @@ for (const button of get('touch').children) {
   });
   button.addEventListener('pointerup',event=>input.release(source(event)));
   button.addEventListener('pointercancel',event=>input.release(source(event),true));
-  button.addEventListener('lostpointercapture',event=>input.release(source(event)));
+  button.addEventListener('lostpointercapture',event=>input.captureLost(source(event)));
   button.addEventListener('click',event=>{
     if (manualActive() && event.detail === 0) input.tap('button-key',control);
   });

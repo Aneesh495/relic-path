@@ -102,6 +102,12 @@ export class PlayInput {
     }
   }
 
+  captureLost(source) {
+    // Pointerup and pointercancel release the held source before implicit
+    // capture loss. An unexpected loss while still held is a cancellation.
+    if (this.held.has(source)) this.release(source,true);
+  }
+
   clear() {
     this.held.clear();
     this.pressed.clear();
