@@ -52,9 +52,10 @@ export function playCue(runner, queued = null) {
     return {instruction:key+' '+action,detail:now ? name+' · Now' : name+' in '+distance+' m',control,status:now ? 'now' : 'approach'};
   }
   if (cue.kind === 'gate') {
-    const direction = cue.lane < 0 ? 'left' : 'right';
-    const aligned = Math.abs(runner.x - LANE * cue.lane) <= 32;
-    return {instruction:aligned ? 'Hold this lane' : cue.lane < 0 ? 'A · Drift left' : 'Drift right · D',
+    const displacement = LANE * cue.lane - runner.x;
+    const direction = displacement < 0 ? 'left' : 'right';
+    const aligned = Math.abs(displacement) <= 32;
+    return {instruction:aligned ? 'Hold this lane' : direction === 'left' ? 'A · Drift left' : 'Drift right · D',
       detail:'Open gate in '+distance+' m',control:aligned ? null : direction,status:aligned ? 'locked':'now'};
   }
   if (cue.kind === 'sweep') {

@@ -101,3 +101,26 @@ test('queued turn cue describes the chosen direction and ignores stale sections'
   const stale=playCue(r,{...queued,section:r.segment.index-1});
   assert.notEqual(stale.status,'queued');
 });
+
+test('gate drift cues correct overshoot on either side instead of steering farther away',()=>{
+  let checked=0;
+  const lanes=new Set();
+  for (const profile of PROFILES) for (const seed of [0,2,5]) {
+    const r=new Runner({profile:profile.id,seed,speed:'standard',itinerary:'fixed'});
+    const gate=r.segment.hazards.find(item=>item.kind==='gate');
+    if (!gate) continue;
+    r.z=gate.at-20;
+    r.x=gate.lane*136;
+    const overshot=playCue(r);
+    assert.equal(overshot.control,gate.lane<0?'right':'left',profile.id);
+    assert.match(overshot.instruction,gate.lane<0?/Drift right/:/Drift left/);
+    r.x=0;
+    assert.equal(playCue(r).control,gate.lane<0?'left':'right',profile.id);
+    r.x=gate.lane*92;
+    assert.equal(playCue(r).instruction,'Hold this lane');
+    lanes.add(gate.lane);
+    checked++;
+  }
+  assert.ok(checked>=6);
+  assert.deepEqual([...lanes].sort(),[-1,1]);
+});
