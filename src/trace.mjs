@@ -15,7 +15,7 @@ export class Recorder {
     if (!DRIVERS.includes(driver) || !PURPOSES.includes(purpose)) throw new RangeError('Unknown trace mode');
     this.run = new Runner(config);
     this.trace = {
-      schema:SCHEMA, source, config:this.run.config, driver, purpose, goal,
+      schema:SCHEMA, source, config:this.run.config, driver, purpose, goal:structuredClone(goal),
       actions:[], events:[], lifecycle:[], clock:[], summary:null,
     };
   }
@@ -31,7 +31,7 @@ export class Recorder {
 
   audit(type, detail = null) {
     if (!LIFECYCLE.includes(type) || this.trace.lifecycle.length >= MAX_AUDIT) throw new RangeError('Invalid lifecycle record');
-    this.trace.lifecycle.push({tick:this.run.tick, type, detail});
+    this.trace.lifecycle.push({tick:this.run.tick, type, detail:structuredClone(detail)});
   }
 
   sample(elapsed, wall) {
