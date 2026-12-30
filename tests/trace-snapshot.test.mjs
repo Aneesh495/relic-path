@@ -21,3 +21,19 @@ test('finished traces are independent snapshots of later actions and nested meta
   second.actions[0][1]=999;
   assert.equal(validateEncoding(rec.finish()),2);
 });
+
+test('recorded goal and lifecycle metadata capture their values at recording time', () => {
+  const goal = { labels: ['original'] };
+  const detail = { notes: ['paused'] };
+  const rec = new Recorder({}, 'manual', {goal});
+  rec.advance(0);
+  rec.audit('pause', detail);
+  goal.labels.push('later edit');
+  detail.notes.push('later edit');
+  const saved = rec.finish();
+  assert.deepEqual(saved.goal, {labels:['original']});
+  assert.deepEqual(saved.lifecycle[0].detail, {notes:['paused']});
+  rec.audit('resume', detail);
+  detail.notes[0] = 'changed';
+  assert.deepEqual(rec.finish().lifecycle[1].detail, {notes:['paused','later edit']});
+});
